@@ -59,6 +59,7 @@ async function videoBlob(sure, ilerle) {
   // encodes frame by frame without stutter; records live if WebCodecs is missing
   const fps = cikti.fps,
     n = Math.max(2, Math.round(sure * fps)),
+    F = Math.min(Math.round(fps * 0.8), Math.floor(n / 3)), // frames where the end melts into the start
     v = video,
     vt = v?.currentTime || 0,
     oynuyor = v && !v.paused,
@@ -66,6 +67,11 @@ async function videoBlob(sure, ilerle) {
     t0 = clock.elapsedTime;
   const [w, h] = disaKur();
   renderer._lastT = t0;
+  // a one-shot motion only blends its end into its start after the first round
+  for (const kl of new Set(hepsi().map(g => g.userData.klip))) {
+    const c = kl && hareketler.bul(kl.id);
+    if (c && !c.dongu && kl.oyna) kl.t += c.sure - Math.min(0.7, c.sure * 0.3);
+  }
   const kareKur = async i => {
     if (cikti.don)
       controls.q
@@ -78,7 +84,7 @@ async function videoBlob(sure, ilerle) {
     camera.updateMatrixWorld();
     if (v && media) {
       v.pause();
-      const z = (vt + i / fps) % v.duration;
+      const z = (((vt + i / fps) % v.duration) + v.duration) % v.duration;
       if (Math.abs(v.currentTime - z) > 1e-4)
         await new Promise(r => {
           const s = setTimeout(r, 1500);
@@ -134,10 +140,32 @@ async function videoBlob(sure, ilerle) {
         },
       });
       enc.configure(cfg);
+      // seamless loop: the moments just before the first frame are kept and faded in over the last ones,
+      // so the last frame leads straight into the first
+      const on = [],
+        kar = document.createElement('canvas'),
+        kx = kar.getContext('2d');
+      kar.width = w;
+      kar.height = h;
+      renderer._lastT = t0 - F / fps;
+      for (let i = -F; i < 0 && !cikti.dur; i++) {
+        await kareKur(i);
+        on.push(await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.96)));
+      }
       for (let i = 0; i < n && !cikti.dur; i++) {
         if (hata) throw hata;
         await kareKur(i);
-        const f = new VideoFrame(canvas, {
+        const j = i - (n - F);
+        if (j >= 0) {
+          const im = await createImageBitmap(on[j]);
+          kx.globalAlpha = 1;
+          kx.drawImage(canvas, 0, 0);
+          kx.globalAlpha = yumusat((j + 1) / (F + 1));
+          kx.drawImage(im, 0, 0);
+          im.close();
+          on[j] = null;
+        }
+        const f = new VideoFrame(j >= 0 ? kar : canvas, {
           timestamp: Math.round((i * 1e6) / fps),
           duration: Math.round(1e6 / fps),
         });
@@ -195,12 +223,21 @@ const klipSure = () => {
     s = (c.dongu ? c.sure : c.sure - Math.min(0.7, c.sure * 0.3)) / kl.hiz;
   return c.dongu ? s * Math.max(1, Math.ceil(5 / s)) : s;
 };
+// a playing motion must finish whole rounds, or the end cannot meet the start
+const donguSure = ist => {
+  const g = hepsi().find(g => g.userData.klip?.oyna);
+  if (!ist || !g) return ist || klipSure();
+  const kl = g.userData.klip,
+    c = hareketler.bul(kl.id),
+    tur = (c.dongu ? c.sure : c.sure - Math.min(0.7, c.sure * 0.3)) / kl.hiz;
+  return tur * Math.max(1, Math.round(ist / tur));
+};
 async function videoKaydet() {
   const b = kart.querySelector('[data-a=video]');
   b.textContent = 'Stop';
   b.classList.add('iki');
   try {
-    const bl = await videoBlob(cikti.sure || klipSure(), o => {
+    const bl = await videoBlob(donguSure(cikti.sure), o => {
       if ($('cDur')) $('cDur').textContent = `Rendering: %${Math.round(o * 100)}`;
     });
     if (bl) {

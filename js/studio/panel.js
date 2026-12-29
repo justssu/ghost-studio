@@ -1,23 +1,52 @@
 // Panel sliders and brush settings
 'use strict';
 
+// [key, label, min, max, step, group]
 const MAT_SLIDERS = [
-  ['transmission', 'Transparency', 0, 1, 0.01],
-  ['thickness', 'Thickness', 0, 4, 0.05],
-  ['roughness', 'Frost', 0, 1, 0.01],
-  ['ior', 'Refraction', 1, 2.33, 0.01],
-  ['dispersion', 'Dispersion', 0, 12, 0.1],
-  ['glow', 'Glow', 0, 1, 0.01],
-  ['iridescence', 'Iridescence', 0, 1, 0.01],
-  ['density', 'Color depth', 0, 1, 0.01],
-  ['metalness', 'Metal', 0, 1, 0.01],
+  ['transmission', 'Transparency', 0, 1, 0.01, 'Material'],
+  ['metalness', 'Metal', 0, 1, 0.01, 'Material'],
+  ['roughness', 'Frost', 0, 1, 0.01, 'Material'],
+  ['glow', 'Glow', 0, 1, 0.01, 'Material'],
+  ['glowE', 'Glow at edges', 0, 1, 0.01, 'Material'],
+  ['gecis', 'Edge color', 0, 1, 0.01, 'Color'],
+  ['iridescence', 'Rainbow', 0, 1, 0.01, 'Color'],
+  ['film', 'Rainbow tone', 0, 1, 0.01, 'Color'],
+  ['ior', 'Refraction', 1, 2.33, 0.01, 'Glass'],
+  ['thickness', 'Thickness', 0, 4, 0.05, 'Glass'],
+  ['dispersion', 'Color split', 0, 12, 0.1, 'Glass'],
+  ['density', 'Color depth', 0, 1, 0.01, 'Glass'],
+  ['studio', 'Studio light', 0, 1, 0.01, 'Light and reflection'],
+  ['isikD', 'Turn lights', 0, 360, 1, 'Light and reflection'],
+  ['kontrast', 'Contrast', 0, 1, 0.01, 'Light and reflection'],
+  ['kenar', 'Edge light', 0, 1, 0.01, 'Light and reflection'],
+  ['akis', 'Flow', 0, 1, 0.01, 'Liquid'],
+  ['akisB', 'Flow size', 0, 1, 0.01, 'Liquid'],
+  ['hiz', 'Flow speed', 0, 1, 0.01, 'Liquid'],
+  ['damla', 'Falling drops', 0, 1, 0.01, 'Liquid'],
+  ['dokuG', 'Strength', 0, 1, 0.01, 'Surface'],
+  ['dokuB', 'Size', 0, 1, 0.01, 'Surface'],
 ];
+const matYaz = (k, v) => (k === 'isikD' ? Math.round(v) + '°' : (+v).toFixed(2));
 function sliderHTML(id, label, min, max, step, val) {
   return `<div class="row"><label for="s_${id}">${label}</label><output id="o_${id}">${(+val).toFixed(2)}</output><input type="range" id="s_${id}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`;
 }
-$('matSliders').innerHTML = MAT_SLIDERS.map(s => sliderHTML(s[0], s[1], s[2], s[3], s[4], params[s[0]])).join(
-  '',
-);
+const secenekler = (k, L) =>
+    `<div class="hs" data-sec="${k}">${L.map(([v, t]) => `<button class="cip" data-v="${v}">${t}</button>`).join('')}</div>`,
+  GRUP_EK = {
+    Color:
+      '<div class="row"><label for="tint">Color</label><input type="color" id="tint" value="#ffffff" /></div>' +
+      '<div class="row"><label for="tint2">Second color</label><input type="color" id="tint2" value="#ffffff" /></div>',
+    'Light and reflection': secenekler('rig', RIGS),
+    Surface: secenekler('doku', DOKULAR),
+  };
+$('matSliders').innerHTML = [...new Set(MAT_SLIDERS.map(s => s[5]))]
+  .map(
+    g =>
+      `<section data-grup="${g}"><h3>${g}</h3>${GRUP_EK[g] || ''}${MAT_SLIDERS.filter(s => s[5] === g)
+        .map(s => sliderHTML(s[0], s[1], s[2], s[3], s[4], params[s[0]]))
+        .join('')}</section>`,
+  )
+  .join('');
 $('brushSliders').innerHTML = sliderHTML('bthick', 'Thickness', 0, 4, 0.05, params.thickness);
 $('drawSliders').innerHTML =
   sliderHTML('stab', 'Steady hand', 0, 1, 0.01, 0.4) + sliderHTML('depth', 'Depth', -5, 5, 0.1, state.depth);
@@ -151,7 +180,6 @@ $('dtint').addEventListener('input', e => {
   params.color = e.target.value;
 });
 $('sceneSliders').innerHTML =
-  sliderHTML('ca', 'Lens fringe', 0, 0.05, 0.001, state.ca) +
   sliderHTML('exp', 'Exposure', 0.6, 1.6, 0.01, 1);
 $('physSliders').innerHTML = sliderHTML('bounce', 'Bounce', 0, 0.95, 0.01, 0.55);
 const BGAD = {

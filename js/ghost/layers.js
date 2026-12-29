@@ -130,28 +130,63 @@ function medyaCevre(t, pmrem) {
 }
 // background brightness, sampled at the top and side edges of the screen; sets how dark the outline is
 const gl = renderer.getContext(),
-  apx = new Uint8Array(4);
+  AYDIN_N = [
+    [0.3, 0.95],
+    [0.5, 0.97],
+    [0.8, 0.95],
+    [0.88, 0.7],
+    [0.9, 0.45],
+    [0.3, 0.7],
+  ],
+  apx = new Uint8Array(AYDIN_N.length * 4),
+  aydinB = gl.createBuffer();
+gl.bindBuffer(gl.PIXEL_PACK_BUFFER, aydinB);
+gl.bufferData(gl.PIXEL_PACK_BUFFER, apx.length, gl.STREAM_READ);
+gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
 let aydin = 0,
-  aydinT = 0;
+  aydinF = null,
+  aydinT = 0,
+  aydinIm = '',
+  aydinKal = 0;
 function aydinBak(t) {
-  if (t - aydinT > 0.4) {
+  // every read waits for the graphics card and freezes the picture for a moment,
+  // so it only happens after the background or the view has changed and come to rest
+  const im = [temaAdi(), media?.src.src, media?.wrap, sky.visible, $('bgTop').value, $('bgBot').value, $('s_exp').value]
+    .concat(controls.q.toArray().map(x => x.toFixed(1)))
+    .join('|');
+  if (im !== aydinIm) {
+    aydinIm = im;
     aydinT = t;
-    let s = 0;
+    aydinKal = 2; // once soon, once more when a picture or theme has settled
+  }
+  if (aydinF) {
+    const d = gl.clientWaitSync(aydinF, 0, 0);
+    if (d !== gl.TIMEOUT_EXPIRED) {
+      gl.deleteSync(aydinF);
+      aydinF = null;
+      if (d !== gl.WAIT_FAILED) {
+        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, aydinB);
+        gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, apx);
+        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+        let s = 0;
+        for (let i = 0; i < apx.length; i += 4)
+          s += (apx[i] * 0.3 + apx[i + 1] * 0.59 + apx[i + 2] * 0.11) / 255;
+        aydin = sinirla((s / AYDIN_N.length - 0.22) / 0.4, 0, 1);
+      }
+    }
+  } else if (aydinKal && t - aydinT > 0.4) {
+    aydinT = t;
+    aydinKal--;
     const w = gl.drawingBufferWidth,
       h = gl.drawingBufferHeight;
     renderer.setRenderTarget(null);
-    for (const [x, y] of [
-      [0.3, 0.95],
-      [0.5, 0.97],
-      [0.8, 0.95],
-      [0.88, 0.7],
-      [0.9, 0.45],
-      [0.3, 0.7],
-    ]) {
-      gl.readPixels((x * w) | 0, (y * h) | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, apx);
-      s += (apx[0] * 0.3 + apx[1] * 0.59 + apx[2] * 0.11) / 255;
-    }
-    aydin = sinirla((s / 6 - 0.22) / 0.4, 0, 1);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, aydinB);
+    AYDIN_N.forEach(([x, y], i) =>
+      gl.readPixels((x * w) | 0, (y * h) | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, i * 4),
+    );
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    aydinF = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
   }
   const u = glassShared.uAydin;
   u.value += (aydin - u.value) * 0.12;
@@ -163,6 +198,7 @@ let oran = DPR,
   kareS = 1 / 60,
   sonHar = 0,
   oranT = 0;
+const akiyor = p => p.hiz > 0 && (p.akis > 0 || p.doku.startsWith('water')); // flowing looks never rest
 function akis(dt, t) {
   const c = controls,
     har =
@@ -172,7 +208,7 @@ function akis(dt, t) {
       c.autoRotate ||
       Math.abs(c.d - c.gD) > 0.02 ||
       c.q.angleTo(c.gQ) > 0.004 ||
-      hepsi().some(g => g.userData.gecis || g.userData.klip?.oyna) ||
+      hepsi().some(g => g.userData.gecis || g.userData.klip?.oyna || akiyor(g.userData.params)) ||
       (video && !video.paused);
   if (har) sonHar = t;
   if (dt > 0) kareS += (Math.min(dt, 0.1) - kareS) * 0.1;

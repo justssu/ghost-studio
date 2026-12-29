@@ -9,7 +9,7 @@ const state = {
   mirror: true,
   size: 0.55,
   depth: 0,
-  ca: 0.012,
+  ca: 0.006,
   physics: false,
 };
 const clock = new THREE.Clock();

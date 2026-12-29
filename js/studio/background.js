@@ -138,9 +138,3 @@ $('vid').addEventListener('change', e => {
   e.target.value = '';
   if (f) videoArka(f);
 });
-$('swatches').innerHTML = Object.keys(PRESETS)
-  .map(
-    k =>
-      `<button data-p="${k}" class="${k === presetName ? 'on' : ''}" aria-label="${MAD[k]}"><b style="background:${SWATCH_CSS[k]}"></b>${MAD[k]}</button>`,
-  )
-  .join('');

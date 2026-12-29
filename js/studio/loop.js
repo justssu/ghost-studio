@@ -11,6 +11,7 @@ function resize(W, H, oran = DPR) {
     H = innerHeight;
   }
   camera.aspect = W / H;
+  caPass.uniforms.oranti.value = W / H;
   if (hayalet?.mesgul()) {
     camera.clearViewOffset();
     caPass.uniforms.orta.value.set(0.5, 0.5);
@@ -72,10 +73,11 @@ function updateGlowLights() {
   }
 }
 let first = true;
+const ENV_ARA = 0.12; // moving backgrounds: reflections follow in small steps, large ones show as a jump
 function kare(t, disa) {
   // one frame; during export the time comes from outside
   skyMat.uniforms.uTime.value = t;
-  if (curTheme && curTheme.animEnv && !panoTex && t - envT > 1.2) {
+  if (curTheme && curTheme.animEnv && !panoTex && t - envT > ENV_ARA) {
     envT = t;
     regenEnv();
   }

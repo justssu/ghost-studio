@@ -68,12 +68,21 @@ window.skyBloom = bloom;
 bloom.strength = curTheme?.bloom ?? 0.28;
 composer.addPass(bloom);
 const caPass = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, amount: { value: 0.012 }, orta: { value: new THREE.Vector2(0.5, 0.5) } },
+  uniforms: { tDiffuse: { value: null }, amount: { value: 0.012 }, orta: { value: new THREE.Vector2(0.5, 0.5) },
+    yumusak: { value: 0.35 }, duz: { value: 0 }, yon: { value: new THREE.Vector2(1, 0) }, oranti: { value: 1 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float amount; uniform vec2 orta; varying vec2 vUv;
-    void main(){ vec2 d = vUv - orta; vec2 o = d*amount*length(d)*2.;
-      vec4 c = texture2D(tDiffuse, vUv);
-      gl_FragColor = vec4(texture2D(tDiffuse, vUv + o).r, c.g, texture2D(tDiffuse, vUv - o).b, c.a); }`,
+  // red goes one way, blue the other, green stays; softness fills the space between them
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float amount, yumusak, duz, oranti; uniform vec2 orta, yon; varying vec2 vUv;
+    void main(){ vec2 d = vUv - orta;
+      vec2 o = mix(d*amount*length(d)*2., vec2(yon.x/oranti, yon.y)*amount*.3, duz);
+      vec3 c = vec3(0.), w = vec3(0.); float gen = mix(.09, 1.1, yumusak);
+      float kay = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)))*43758.5453) - .5)*smoothstep(.1, .5, yumusak); // hides the steps
+      for (int i = -8; i <= 8; i++) {
+        float t = (float(i) + kay)/8.;
+        vec3 k = max(vec3(0.), 1. - abs(vec3(t - 1., t, t + 1.))/gen);
+        c += texture2D(tDiffuse, vUv + o*t*(1. + yumusak*.6)).rgb*k; w += k;
+      }
+      gl_FragColor = vec4(c/w, texture2D(tDiffuse, vUv).a); }`,
 });
 composer.addPass(caPass);
 composer.addPass(new OutputPass());

@@ -7,12 +7,10 @@ let ciftNo = 1,
 const hepsi = () => art.children.filter(g => g.userData.kind === 'hayalet');
 function yap({ P, params, ad, olcek = 3 } = {}) {
   const p = { ...(params || PRESETS.Chrome) },
-    mat = makeMaterial(p),
+    mat = makeMaterial(p, true),
     H = MESH3.hayalet(THREE, iskeletGeo, mat),
     g = wrap(H.mesh, 'hayalet', p),
     u = g.userData;
-  mat.userData.g.uKenar.value = 1;
-  applyParams(mat, p);
   if (!ad) {
     const v = hepsi().map(x => x.userData.ad);
     let n = 1;

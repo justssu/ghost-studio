@@ -86,6 +86,9 @@ function durum() {
       grid: $('grid').checked,
       bloom: $('bloom').checked,
       ca: $('s_ca').value,
+      rgbS: $('s_rgbS').value,
+      rgbA: $('s_rgbA').value,
+      rgbM: rgbMod,
       exp: $('s_exp').value,
       deniz: ambient.visible,
     },
@@ -167,11 +170,12 @@ async function yukle(D) {
       $(k).checked = S[k];
       $(k).dispatchEvent(new Event('change'));
     }
-  for (const k of ['ca', 'exp'])
+  for (const k of ['ca', 'rgbS', 'rgbA', 'exp'])
     if (S[k]) {
       $('s_' + k).value = S[k];
       $('s_' + k).dispatchEvent(new Event('input'));
     }
+  if (S.rgbM) rgbKur(S.rgbM);
   setSeaLife(!!S.deniz);
   if (D.kam) {
     controls.gT.fromArray(D.kam.t);

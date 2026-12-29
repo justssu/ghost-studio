@@ -272,3 +272,120 @@ body.clean #tutCv {
 #ctrlCard #selMatFly #swatches {
   grid-column: 1/-1;
 }
+/* Looks: rendered previews, own looks, RGB blur */
+.lgrup {
+  margin-bottom: 10px;
+}
+.lizg {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  gap: 6px;
+}
+button.look,
+.fly .sw button.look {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: stretch;
+  gap: 5px;
+  height: auto;
+  padding: 0 0 7px;
+  border: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink);
+  font:
+    600 11.5px/1.25 Manrope,
+    sans-serif;
+  cursor: pointer;
+}
+#swatches,
+#matSw {
+  display: block;
+}
+.fly .sw button.look:hover,
+button.look:hover {
+  background: rgba(255, 255, 255, 0.13);
+}
+.sw button.look b,
+.sw button.look:hover b,
+.sw button.look.on b {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+  background: #0b0a10;
+}
+button.look span {
+  padding: 0 4px;
+}
+button.look.on {
+  box-shadow: inset 0 0 0 2px var(--acc);
+}
+button.look.on::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 2px var(--acc);
+  pointer-events: none;
+}
+button.look:focus-visible {
+  outline: 2px solid var(--acc);
+}
+button.look em {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.6);
+  font:
+    700 14px/24px Manrope,
+    sans-serif;
+}
+.sw .cip,
+.fly .sw .cip {
+  display: inline-flex;
+  border-radius: 10px;
+  padding: 0 11px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--ink);
+  height: 34px;
+}
+.fly .sw button.cip:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+.sw button.cip.on,
+.fly .sw button.cip.on {
+  background: #f3eeff;
+  color: #1a1430;
+}
+.lookEk {
+  margin: 10px 0 18px;
+}
+#matSliders [data-sec] {
+  margin: 0 0 12px;
+}
+#matSliders section[hidden],
+#rgbSl[hidden],
+#rgbSl .row[hidden] {
+  display: none;
+}
+#rgbSl {
+  margin-top: 12px;
+}
+#matSliders .row,
+#rgbSl .row {
+  grid-template-columns: 96px minmax(0, 1fr) 36px;
+}
+#ctrlCard #selMatFly #swatches .lizg {
+  max-height: 420px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}

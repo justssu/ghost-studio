@@ -89,13 +89,20 @@
         </div>
         <button class="rowbtn" id="bgBtn" aria-haspopup="true">Background<b class="dot" id="bgSwatch"></b></button>
       </div>
+      <div class="card g gizli" id="rgbCard">
+        <div class="ptop" style="margin-top: 0">RGB blur</div>
+        <div id="rgbAyar"></div>
+      </div>
       <div class="card g" id="ctrlCard" hidden>
         <div class="ptop" style="margin-top: 0">Selected object</div>
         <section>
           <button class="rowbtn" id="selMatBtn" aria-haspopup="true">Material<b class="dot" id="selMatSwatch"></b></button>
+          <div class="hs lookEk">
+            <button class="cip" id="lookKaydet">Save look</button>
+            <button class="cip" id="lookSifir">Reset look</button>
+          </div>
           <p class="sel" hidden id="selInfo">Applies to new objects</p>
           <div id="matSliders"></div>
-          <div class="row"><label for="tint">Color</label><input type="color" id="tint" value="#ffffff" /></div>
         </section>
         <section id="strokeSec" hidden>
           <h3>Brush</h3>
@@ -399,6 +406,7 @@
         'camera',
         'sky',
         'floor',
+        'looks',
         'materials',
         'shapes',
         'brush',
@@ -423,6 +431,8 @@
         'dragging',
         'markers',
         'pose-list',
+        'look',
+        'drops',
         'panel',
         'layers',
         'export',

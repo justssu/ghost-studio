@@ -13,16 +13,25 @@ function paintAll() {
 document.addEventListener('input', e => {
   if (e.target.type === 'range') paintRange(e.target);
 });
+let lookIsaret = () => {}; // marks the chosen look, set by the ghost's look section
+// glass settings do nothing on solid and metal looks
+const camGoster = p => {
+  document.querySelector('#matSliders [data-grup="Glass"]').hidden = p.transmission < 0.01 || p.metalness > 0.65;
+};
 function syncUI(p) {
+  tamamla(p);
   MAT_SLIDERS.forEach(([k]) => {
     $('s_' + k).value = p[k];
-    $('o_' + k).textContent = (+p[k]).toFixed(2);
+    $('o_' + k).textContent = matYaz(k, p[k]);
   });
   $('tint').value = p.color;
-  $('selMatSwatch').setAttribute('style', 'background:' + (SWATCH_CSS[p.name] || '#888'));
+  $('tint2').value = p.color2;
   document
-    .querySelectorAll('#swatches button')
-    .forEach(x => x.classList.toggle('on', x.dataset.p === p.name));
+    .querySelectorAll('#matSliders [data-sec] button')
+    .forEach(b => b.classList.toggle('on', p[b.parentElement.dataset.sec] === b.dataset.v));
+  camGoster(p);
+  $('selMatSwatch').setAttribute('style', lookCss(p));
+  lookIsaret();
   $('s_bthick').value = p.thickness;
   $('o_bthick').textContent = (+p.thickness).toFixed(2);
   paintAll();
@@ -45,7 +54,8 @@ MAT_SLIDERS.forEach(([k]) =>
     const v = +e.target.value;
     target()[k] = v;
     camMetal(k, v);
-    $('o_' + k).textContent = v.toFixed(2);
+    camGoster(target());
+    $('o_' + k).textContent = matYaz(k, v);
     pushToSelection();
   }),
 );
@@ -53,18 +63,19 @@ $('tint').addEventListener('input', e => {
   target().color = e.target.value;
   pushToSelection();
 });
-$('swatches').addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  presetName = b.dataset.p;
-  document.querySelectorAll('#swatches button').forEach(x => x.classList.toggle('on', x === b));
-  const p = { ...PRESETS[presetName] };
-  if (selected) {
-    selected.userData.params = p;
-    pushToSelection();
-  } else params = p;
-  syncUI(p);
+$('tint2').addEventListener('input', e => {
+  target().color2 = e.target.value;
+  pushToSelection();
 });
+document.querySelectorAll('#matSliders [data-sec]').forEach(s =>
+  s.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    target()[s.dataset.sec] = b.dataset.v;
+    s.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    pushToSelection();
+  }),
+);
 $('s_bthick').addEventListener('input', e => {
   const t = $('s_thickness');
   t.value = e.target.value;
@@ -82,33 +93,14 @@ $('brushBtn').addEventListener('click', () => {
   setTool('draw');
   $('panel').classList.toggle('closed', open);
 });
-$('matSw').innerHTML = Object.keys(PRESETS)
-  .map(
-    k =>
-      `<button data-p="${k}" class="${k === presetName ? 'on' : ''}" aria-label="${MAD[k]}"><b style="background:${SWATCH_CSS[k]}"></b>${MAD[k]}</button>`,
-  )
-  .join('');
-$('matSwatch').setAttribute('style', 'background:' + SWATCH_CSS[presetName]);
+$('matSwatch').setAttribute('style', lookCss(params));
 $('bgSwatch').style.background = THEMES[DEFAULT_THEME].css;
 $('selMatBtn').addEventListener('click', e => flyAc($('selMatFly'), e.currentTarget));
 $('bgBtn').addEventListener('click', e => flyAc($('bgFly'), e.currentTarget));
 $('matBtn').addEventListener('click', e => flyAc($('matFly'), e.currentTarget));
-$('matSw').addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  params = { ...PRESETS[b.dataset.p] };
-  $('dtint').value = params.color;
-  document.querySelectorAll('#matSw button').forEach(x => x.classList.toggle('on', x === b));
-  $('matSwatch').setAttribute('style', 'background:' + SWATCH_CSS[b.dataset.p]);
-  if (!selected) syncUI(params);
-});
 $('s_depth').addEventListener('input', e => {
   state.depth = +e.target.value;
   $('o_depth').textContent = state.depth.toFixed(2);
-});
-$('s_ca').addEventListener('input', e => {
-  caPass.uniforms.amount.value = +e.target.value;
-  $('o_ca').textContent = (+e.target.value).toFixed(3);
 });
 $('s_exp').addEventListener('input', e => {
   renderer.toneMappingExposure = +e.target.value;

@@ -76,11 +76,13 @@ hayalet = {
   guncelle(dt, t, disa) {
     kareNo++;
     ilerlet(dt);
+    damlat(dt);
     if (disa) return;
     akis(dt, t);
     aydinBak(t);
     isaretler();
     kIsle();
+    lookIsle();
     yansiBak(t);
     const im = art.children
       .filter(g => g.userData.art)

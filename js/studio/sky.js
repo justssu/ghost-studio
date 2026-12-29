@@ -547,7 +547,6 @@ const THEMES = {
     aurora: 0,
     seaAmt: 0,
     grid: 0,
-    envMix: 1,
     bloom: 0.08,
     envInt: 1.2,
     envBlur: 0.09,
@@ -898,7 +897,6 @@ function setTheme(name) {
   applySky(T);
   stopVideo();
   curTheme = T;
-  if (window.skyGlass) window.skyGlass.uEnvMix.value = T.envMix ?? 0;
   if (window.skyBloom) window.skyBloom.strength = T.bloom ?? 0.28;
   setEnvLights(T.lights);
   scene.environmentIntensity = T.envInt ?? 1.15;

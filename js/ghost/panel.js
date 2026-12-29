@@ -257,6 +257,7 @@ function ciz() {
     kr || (hs ? !(sekme === 'karakter' && alt === 'gor') : sekme !== 'evren'),
   );
   $('ctrlCard').querySelector('.ptop').textContent = hs ? 'Ghost look' : 'Selected object';
+  $('rgbCard').classList.toggle('gizli', !(sekme === 'karakter' && alt === 'gor'));
   $('selInfo').hidden = true;
   let h;
   if (sekme === 'karakter') {

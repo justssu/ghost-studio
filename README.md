@@ -6,8 +6,9 @@ Pose a chrome, glass or holo skeleton ghost in your browser, set it in motion, b
 
 - Grab a bone and pull: the body follows within real joint limits
 - Ready poses, duo hugs and recorded human motion
+- 55 looks (chrome, glass, metal, solid, light), flowing water with falling drops (Water and the more lifelike Water 2), your own saved looks, adjustable RGB blur
 - Changeable materials and backgrounds, 3D drawing, text and image layers
-- PNG and MP4 export, autosave in the browser
+- PNG and MP4 export, videos loop without a visible seam, autosave in the browser
 
 No install: double click `index.html`. The libraries come from a CDN, so you need to be online.
 

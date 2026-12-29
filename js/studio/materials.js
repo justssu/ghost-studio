@@ -1,275 +1,339 @@
-// Glass, holo, chrome and the other materials
+// One material for every look: metal, glass and solid, lit by a studio built into the shader
 'use strict';
 
-// ---------- materials ----------
-const PRESETS = {
-  Liquid: {
-    color: '#ffffff',
-    transmission: 1,
-    thickness: 1.2,
-    roughness: 0.03,
-    ior: 1.33,
-    dispersion: 7,
-    iridescence: 0,
-    metalness: 0,
-    density: 0.05,
-  },
-  Candy: {
-    color: '#ff3d97',
-    transmission: 1,
-    thickness: 1.6,
-    roughness: 0.06,
-    ior: 1.42,
-    dispersion: 4,
-    iridescence: 0.15,
-    metalness: 0,
-    density: 0.75,
-  },
-  Bubble: {
-    color: '#ffffff',
-    transmission: 1,
-    thickness: 0.08,
-    roughness: 0,
-    ior: 1.12,
-    dispersion: 1.5,
-    iridescence: 1,
-    metalness: 0,
-    density: 0,
-  },
-  Peach: {
-    color: '#ff9a52',
-    transmission: 1,
-    thickness: 1.8,
-    roughness: 0.1,
-    ior: 1.45,
-    dispersion: 3,
-    iridescence: 0.1,
-    metalness: 0,
-    density: 0.6,
-  },
-  Aqua: {
-    color: '#3fc6ff',
-    transmission: 1,
-    thickness: 1.5,
-    roughness: 0.04,
-    ior: 1.33,
-    dispersion: 5,
-    iridescence: 0.3,
-    metalness: 0,
-    density: 0.55,
-  },
-  Grape: {
-    color: '#8a5cff',
-    transmission: 1,
-    thickness: 1.4,
-    roughness: 0.05,
-    ior: 1.5,
-    dispersion: 6,
-    iridescence: 0.35,
-    metalness: 0,
-    density: 0.7,
-  },
-  Frosted: {
-    color: '#f4ecff',
-    transmission: 1,
-    thickness: 1.2,
-    roughness: 0.42,
-    ior: 1.5,
-    dispersion: 2,
-    iridescence: 0.1,
-    metalness: 0,
-    density: 0.1,
-  },
-  Holo: {
-    color: '#efe2ff',
-    transmission: 0,
-    thickness: 0.5,
-    roughness: 0.08,
-    ior: 1.5,
-    dispersion: 0,
-    iridescence: 0.95,
-    metalness: 1,
-    density: 0,
-  },
-  Prism: {
-    color: '#ffffff',
-    transmission: 1,
-    thickness: 2.2,
-    roughness: 0.03,
-    ior: 1.8,
-    dispersion: 12,
-    iridescence: 0.4,
-    metalness: 0,
-    density: 0,
-  },
-  Neon: {
-    color: '#ff3d9a',
-    transmission: 1,
-    thickness: 1.2,
-    roughness: 0.05,
-    ior: 1.45,
-    dispersion: 4,
-    iridescence: 0.1,
-    metalness: 0,
-    density: 0.35,
-    glow: 0.75,
-  },
-  Chrome: {
-    color: '#ffffff',
-    transmission: 0,
-    thickness: 0.5,
-    roughness: 0.03,
-    ior: 1.5,
-    dispersion: 0,
-    iridescence: 0,
-    metalness: 1,
-    density: 0,
-  },
-  Glow: {
-    color: '#4fe6ff',
-    transmission: 1,
-    thickness: 1.2,
-    roughness: 0.05,
-    ior: 1.45,
-    dispersion: 4,
-    iridescence: 0.2,
-    metalness: 0,
-    density: 0.3,
-    glow: 0.7,
-  },
-};
-const SWATCH_CSS = {
-  Liquid: 'radial-gradient(circle at 30% 28%,#fff 0 14%,#e6f1ff 35%,#b9c8ff 70%,#ffd4ea)',
-  Candy: 'radial-gradient(circle at 30% 28%,#fff 0 12%,#ff9ccb 35%,#ff3d97 70%,#c01868)',
-  Bubble:
-    'radial-gradient(circle at 30% 28%,#fff 0 12%,rgba(255,255,255,.4) 40%,#b8f0ff 62%,#ffb3e6 80%,#fff2a8)',
-  Peach: 'radial-gradient(circle at 30% 28%,#fff 0 12%,#ffd0a8 35%,#ff9a52 70%,#e0652a)',
-  Aqua: 'radial-gradient(circle at 30% 28%,#fff 0 12%,#a8e8ff 35%,#3fc6ff 70%,#1c7fc4)',
-  Grape: 'radial-gradient(circle at 30% 28%,#fff 0 12%,#c9b1ff 35%,#8a5cff 70%,#5a2fd0)',
-  Frosted: 'radial-gradient(circle at 30% 28%,#fdfbff 0 25%,#e8def8 60%,#cbbde6)',
-  Holo: 'conic-gradient(from 40deg,#ffc6e9,#c7d7ff,#b8fff0,#fff3b0,#ffc6e9)',
-  Prism:
-    'radial-gradient(circle at 38% 34%,#fff 0 8%,transparent 20%),conic-gradient(from 200deg,#1f4dff,#2ee6ff,#fff,#ff2bd6,#6a3dff,#1f4dff);box-shadow:inset 0 0 0 6px #000',
-  Neon: 'radial-gradient(circle at 40% 38%,#fff 0 10%,#ffb0d6 28%,#ff3d9a 60%,#ff3d9a);box-shadow:0 0 14px 3px rgba(255,61,154,.7)',
-  Chrome: 'linear-gradient(160deg,#fff 8%,#8d97a8 34%,#1c2230 50%,#dfe6f2 56%,#7b8496 80%,#fff)',
-  Glow: 'radial-gradient(circle at 40% 38%,#fff 0 10%,#b8f6ff 28%,#4fe6ff 60%,#4fe6ff);box-shadow:0 0 14px 3px rgba(79,230,255,.7)',
-};
-Object.entries(PRESETS).forEach(([k, p]) => {
-  p.glow ??= 0;
-  p.name = k;
-});
-const MAD = {
-  Liquid: 'Liquid glass',
-  Candy: 'Candy',
-  Bubble: 'Bubble',
-  Peach: 'Peach',
-  Aqua: 'Water',
-  Grape: 'Grape',
-  Frosted: 'Frosted',
-  Holo: 'Holo',
-  Prism: 'Prism',
-  Neon: 'Neon',
-  Chrome: 'Chrome',
-  Glow: 'Glow',
-};
 let params = { ...PRESETS.Liquid };
-let presetName = 'Liquid';
 const WHITE = new THREE.Color(1, 1, 1);
+const lookResim = new Map(); // look name: rendered preview
+const lookCss = p =>
+  'background:' + (lookResim.has(p.name) ? `url(${lookResim.get(p.name)}) center/cover` : p.color);
 
-// Soft glass. On backgrounds with envMix (Prism void) the glass also bends the lights around it,
-// so it fills with soft color instead of thin edge reflections.
-const glassShared = { uEnvMix: { value: curTheme?.envMix ?? 0 }, uAydin: { value: 0 } }; // uAydin: how bright the background is
-window.skyGlass = glassShared;
+// uAydin: how bright the background is, uZaman: scene time
+const glassShared = { uAydin: { value: 0 }, uZaman: skyMat.uniforms.uTime };
 function applyParams(m, p) {
-  const tint = new THREE.Color(p.color),
-    g = m.userData.g;
+  const g = m.userData.g;
   if (!g) return; // image layer
-  m.color.copy(WHITE).lerp(tint, p.metalness > 0.5 ? 1 : 0.3 + p.density * 0.35);
+  tamamla(p);
+  const tint = new THREE.Color(p.color),
+    metal = p.metalness > 0.5;
+  m.color.copy(WHITE).lerp(tint, metal || p.transmission < 0.5 ? 1 : 0.15 + p.density * 0.3);
   m.attenuationColor.copy(tint);
   m.attenuationDistance = p.density > 0.001 ? 1.4 / p.density : Infinity;
-  m.transmission = p.transmission;
-  m.thickness = p.thickness;
+  const su2 = p.doku === 'water2';
+  // Water 2 bends the surroundings itself: no extra passes for the glass behind it
+  m.transmission = su2 ? 0 : p.transmission;
+  m.side = su2 ? THREE.FrontSide : THREE.DoubleSide;
+  // thin bones show what is behind them
+  m.thickness = p.thickness * (g.uHayalet.value ? 0.3 : 1);
+  m.dispersion = Math.max(0.001, p.dispersion * (g.uHayalet.value ? 0.6 : 1)); // never 0: one shader for all glass
   m.roughness = p.roughness;
   m.ior = p.ior;
-  m.dispersion = p.dispersion;
-  m.iridescence = p.iridescence;
   m.metalness = p.metalness;
-  g.uGlass.value = p.metalness > 0.5 ? 0 : p.transmission;
+  m.emissive.copy(tint);
+  m.emissiveIntensity = (p.glow || 0) * 2.2;
+  g.uGlass.value = metal ? 0 : p.transmission;
   g.uYanar.value = p.iridescence;
   g.uYogun.value = p.density;
-  if (g.uKenar.value) {
-    m.thickness = p.thickness * 0.3;
-    m.dispersion = p.dispersion * 0.6;
-  } // let thin bones show what is behind them
   g.uIor.value = p.ior;
   g.uThick.value = p.thickness;
   g.uDisp.value = p.dispersion;
   g.uRough.value = p.roughness;
-  g.uTint.value.copy(WHITE).lerp(tint, Math.min(1, 0.15 + p.density * 1.1));
-  m.emissive.set(p.color);
-  m.emissiveIntensity = (p.glow || 0) * 2.2;
+  g.uRenk.value.copy(tint);
+  g.uRenk2.value.set(p.color2);
+  g.uGecis.value = p.gecis;
+  g.uFilm.value = p.film;
+  g.uParE.value = p.glowE;
+  g.uRig.value = Math.max(0, RIGS.findIndex(r => r[0] === p.rig));
+  g.uStudyo.value = p.studio;
+  g.uIsikD.value = (p.isikD * Math.PI) / 180;
+  g.uKontrast.value = p.kontrast;
+  g.uKenar.value = p.kenar;
+  g.uAkis.value.set(p.akis, 3 + (1 - p.akisB) * 22, p.hiz);
+  g.uDoku.value = Math.max(0, DOKULAR.findIndex(d => d[0] === p.doku));
+  g.uDokuG.value = p.dokuG;
+  g.uDokuB.value = 2 ** ((0.5 - p.dokuB) * 3);
+  m.userData.surum = (m.userData.surum || 0) + 1;
   m.needsUpdate = true;
 }
-function makeMaterial(p) {
+// Water 2: height of the running water and its slope. Three wave sizes slide down at their own speed,
+// so the surface never repeats and never restarts. The same function moves the vertices and bends the light.
+const SU_GLSL = `
+float suH(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y)*p.z); }
+vec4 suN(vec3 x){ // smooth noise: slope in xyz, value in w
+  vec3 i = floor(x), f = fract(x), u = f*f*f*(f*(f*6.-15.)+10.), du = 30.*f*f*(f*(f-2.)+1.);
+  float a = suH(i), b = suH(i+vec3(1,0,0)), c = suH(i+vec3(0,1,0)), d = suH(i+vec3(1,1,0)),
+    e = suH(i+vec3(0,0,1)), f1 = suH(i+vec3(1,0,1)), g = suH(i+vec3(0,1,1)), h = suH(i+vec3(1,1,1));
+  float k1 = b-a, k2 = c-a, k3 = e-a, k4 = a-b-c+d, k5 = a-c-e+g, k6 = a-b-e+f1, k7 = -a+b+c-d+e-f1-g+h;
+  return vec4(du*vec3(k1 + k4*u.y + k6*u.z + k7*u.y*u.z, k2 + k5*u.z + k4*u.x + k7*u.z*u.x, k3 + k6*u.x + k5*u.y + k7*u.x*u.y),
+    a + k1*u.x + k2*u.y + k3*u.z + k4*u.x*u.y + k5*u.y*u.z + k6*u.z*u.x + k7*u.x*u.y*u.z);
+}
+vec4 suYuzey(vec3 p, float t, float ince){
+  p.xz += .010*vec2(sin(p.y*11. + t*.8 + p.z*14.), cos(p.y*9. - t*.7 + p.x*15.)); // streams wander
+  const vec3 A = vec3(17., 6., 17.), B = vec3(46., 12., 46.), C = vec3(105., 34., 105.);
+  vec4 a = suN(p*A + vec3(0., t*2., 0.));
+  vec4 b = suN(p*B + vec3(3.1, t*5.4 + a.w*1.4, 7.7));
+  vec4 r = vec4(a.xyz*A*.010 + 2.*b.w*b.xyz*B*.0085, a.w*.010 + b.w*b.w*.0085);
+  if (ince > 0.) { vec4 c = suN(p*C + vec3(b.w*1.6, t*11.5, 1.7)); r += ince*vec4(c.xyz*C, c.w)*.0019*(.35 + b.w); }
+  return r;
+}
+`;
+const ISIK_GLSL = `
+varying float vKapali; varying vec3 vObj;
+uniform float uAydin, uZaman, uHayalet, uGlass, uYanar, uYogun, uIor, uThick, uDisp, uRough, uGecis, uFilm, uParE,
+  uStudyo, uIsikD, uKontrast, uKenar, uDokuG, uDokuB;
+uniform int uRig, uDoku;
+uniform vec3 uRenk, uRenk2, uAkis;
+
+float gHash(vec3 p){ p = fract(p*.3183099 + .1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float gNoise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f);
+  return mix(mix(mix(gHash(i),gHash(i+vec3(1,0,0)),f.x),mix(gHash(i+vec3(0,1,0)),gHash(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(gHash(i+vec3(0,0,1)),gHash(i+vec3(1,0,1)),f.x),mix(gHash(i+vec3(0,1,1)),gHash(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float gFbm(vec3 p){ return gNoise(p)*.55 + gNoise(p*2.1+3.7)*.28 + gNoise(p*4.3+9.1)*.17; }
+vec2 gHucre(vec3 p){ // nearest and second nearest cell point
+  vec3 i = floor(p), f = fract(p); vec2 r = vec2(9.);
+  for (int x=-1;x<=1;x++) for (int y=-1;y<=1;y++) for (int z=-1;z<=1;z++) {
+    vec3 g = vec3(float(x),float(y),float(z)), c = i + g;
+    float l = length(g + vec3(gHash(c+1.3), gHash(c+7.7), gHash(c+13.1)) - f);
+    if (l < r.x) r = vec2(l, r.x); else if (l < r.y) r.y = l;
+  }
+  return r;
+}
+float gYakin(vec3 p){ // distance to the nearest cell point, exact below 0.5 and far cheaper than gHucre
+  vec3 i = floor(p - .5); float r = 9.;
+  for (int n=0;n<8;n++) { vec3 c = i + vec3(float(n&1), float((n>>1)&1), float(n>>2)); r = min(r, length(c + vec3(gHash(c+1.3), gHash(c+7.7), gHash(c+13.1)) - p)); }
+  return r;
+}
+// light panel seen in direction d: n is where it hangs, b its half size, s how soft its edge is
+float gKutu(vec3 d, vec3 n, vec2 b, float s){
+  n = normalize(n); float z = dot(d, n); if (z <= .001) return 0.;
+  vec3 u = normalize(cross(vec3(0.,1.,0.), n)), v = cross(n, u);
+  vec2 q = 1. - smoothstep(max(b - s, 0.), b + s, abs(vec2(dot(d,u), dot(d,v))/z));
+  return q.x*q.y;
+}
+vec3 gTayf(float t){ return .5 + .5*cos(6.28318*(t + vec3(0.,.33,.67))); }
+vec3 gStudyo(vec3 d, float s){ // the light rigs
+  float y = d.y, az = atan(d.x, d.z);
+  vec3 c;
+  if (uRig == 1) { // classic airbrushed chrome: bright sky, black horizon, light ground
+    float h = y + .16*sin(az*3. + .6) + .05*sin(az*7.);
+    vec3 gok = mix(vec3(1.5), vec3(.16,.19,.25), smoothstep(0., .85, h));
+    vec3 yer = mix(vec3(.01), vec3(.78,.8,.84), smoothstep(.05, .95, -h));
+    c = mix(yer, gok, smoothstep(-s, s, h)) + 1.2*gKutu(d, vec3(-.7,.7,.6), vec2(.25), s);
+  } else if (uRig == 2) {
+    float f = abs(fract(az*1.2732 + .15) - .5)*2.;
+    float k = abs(fract(az*2.5465 + .35) - .5)*2.;
+    c = vec3(.02) + (1.7*(1.-smoothstep(.22-s*.5, .22+s*.5, f)) + .5*(1.-smoothstep(.08, .12+s, k)))*(1.-smoothstep(.55,.95,abs(y)))
+      + 1.2*smoothstep(.86-s*.3, .9+s*.3, y);
+  } else if (uRig == 3) {
+    vec3 n = normalize(vec3(d.z < 0. ? .75 : -.75, .4, d.z < 0. ? -.7 : .7)), u = normalize(cross(vec3(0.,1.,0.), n)), v = cross(n, u);
+    vec2 p = vec2(dot(d,u), dot(d,v))/max(dot(d,n), .001), a = smoothstep(vec2(.03 - s*.02), vec2(.05 + s), abs(p));
+    c = mix(vec3(.05,.05,.06), vec3(.42,.44,.5), smoothstep(-.4, 1., y))
+      + vec3(1.9,1.95,2.)*gKutu(d, n, vec2(.5,.62), s)*mix(a.x*a.y, 1., min(1., s*1.6))
+      + .7*gKutu(d, vec3(.95,.1,.25), vec2(.1,1.1), s);
+  } else if (uRig == 4) {
+    float a = acos(clamp(abs(d.z), 0., 1.));
+    c = vec3(.03) + 2.*(1.-smoothstep(.05, .07 + s*.6, abs(a - .5))) + .9*(1.-smoothstep(.03, .05 + s*.6, abs(a - 1.15))) + .25*smoothstep(.4, 1., y);
+  } else if (uRig == 5) {
+    float h = y + .08*sin(az*3.);
+    vec3 gok = mix(vec3(1.7,.72,.25), mix(vec3(.95,.25,.5), vec3(.12,.12,.5), smoothstep(.3,.95,h)), smoothstep(0.,.45,h));
+    c = mix(mix(vec3(.05,.01,.08), vec3(.5,.16,.4), smoothstep(.1,1.,-h)), gok, smoothstep(-s, s, h)) + vec3(1.8,1.4,.9)*gKutu(d, vec3(-.6,.25,.75), vec2(.2), s);
+  } else if (uRig == 6) {
+    c = vec3(.015,.01,.03) + vec3(2.,.12,.95)*gKutu(d, vec3(-.9,.1,.42), vec2(.4,1.1), s) + vec3(.08,1.2,2.)*gKutu(d, vec3(.9,.1,.42), vec2(.4,1.1), s)
+      + vec3(.7,.2,2.)*gKutu(d, vec3(.2,0.,-1.), vec2(.7,.9), s) + 1.6*gKutu(d, vec3(0.,.8,.6), vec2(.5,.06), s) + vec3(.3,.1,.6)*smoothstep(.2,1.,-y);
+  } else if (uRig == 7) {
+    float h = y + .15*sin(az*2.);
+    c = mix(vec3(.62,.66,.86), mix(vec3(1.15,.86,1.), vec3(.72,.98,1.1), .5+.5*sin(az*2.+y*3.)), smoothstep(-.7,.6,h))
+      * mix(.35, 1., smoothstep(0., .25 + s, abs(h + .12))) + .8*gKutu(d, vec3(-.6,.5,.6), vec2(.3), s);
+  } else if (uRig == 8) {
+    float t = az*.32 + y*.9, b = .5 + .5*sin(az*4. + y*5.);
+    c = gTayf(t)*mix(.06, 1.35, smoothstep(.3 - s*.3, .55 + s*.3, b)) + 1.3*gKutu(d, vec3(-.6,.5,.6), vec2(.18,.5), s);
+  } else { // big softboxes in a black room
+    c = vec3(.015) + 1.9*gKutu(d, vec3(-.85,.3,.55), vec2(.42,.95), s) + 1.5*gKutu(d, vec3(.95,.12,.3), vec2(.16,1.3), s)
+      + 1.3*gKutu(d, vec3(.55,.2,-.8), vec2(.5,.8), s) + 1.1*gKutu(d, vec3(-.7,0.,-.75), vec2(.18,1.2), s)
+      + 1.5*smoothstep(.78 - s*.4, .82 + s*.4, y) + .5*gKutu(d, vec3(.25,-.35,.9), vec2(.3,.1), s) + .22*smoothstep(.2, 1., -y);
+  }
+  return pow(max(c, 0.), vec3(mix(.45, 1.75, uKontrast)));
+}
+vec3 gYon(vec3 d){ // view direction to studio direction, with the liquid flow
+  d = inverseTransformDirection(d, viewMatrix);
+  if (uAkis.x > 0.) {
+    vec3 p = vObj*uAkis.y*mix(.5, 1., uHayalet); float t = uZaman*uAkis.z*2.;
+    d += uAkis.x*.75*(sin(p.yzx + 1.7*sin(p.zxy*.8 + t) + t*.6));
+  }
+  float c = cos(uIsikD), s = sin(uIsikD);
+  return normalize(vec3(c*d.x - s*d.z, d.y, s*d.x + c*d.z));
+}
+// height of the surface texture in x, second color in y, frequency in z
+vec3 gDoku(vec3 p){
+  p *= uDokuB;
+  if (uDoku == 1) { float a = gHucre(p*24.).x; return vec3(a*a*.0065, 0., 24.); }
+  if (uDoku == 2) { float a = gNoise(p*vec3(420.,9.,420.)) + gNoise(p*vec3(190.,5.,190.)+5.); return vec3(a*.00022, clamp((a - .75)*.9, 0., 1.), 200.); }
+  if (uDoku == 3) { vec2 a = gHucre(p*16. + gNoise(p*30.)*.35); float k = smoothstep(.015, .09, a.y - a.x); return vec3(k*.0025, k, 16.); }
+  if (uDoku == 4) { float a = gFbm(p*9. + 2.2*gFbm(p*7.)); return vec3(0., pow(max(0., 1. - abs(2.*a - 1.)), 7.)*.9 + .25*smoothstep(.55,.8,a), 9.); }
+  if (uDoku == 5) { float a = sin(90.*gFbm(p*5. + gNoise(p*11.)*.3)); return vec3(a*.0002, smoothstep(-.35,.35,a), 60.); }
+  if (uDoku == 6) return vec3(sin(p.y*130. + 5.*gNoise(p*12.) + uZaman*uAkis.z*4.)*.0022, 0., 60.);
+  if (uDoku == 8) { // water: a sheet running down the bones, fine ripples, beads sliding on top, light net inside
+    float t = uZaman*uAkis.z*2.2;
+    vec3 q = vec3(p.x*13., p.y*5. + t, p.z*13.); q.xz += .9*gNoise(q*.8 + 4.);
+    float ortu = gFbm(q), ince = gNoise(vec3(p.x*46., p.y*17. + t*3.1, p.z*46.) + 2.*ortu);
+    float boncuk = 1. - smoothstep(.05, .42, gYakin(vec3(p.x*30., p.y*13. + t*2.1, p.z*30.)));
+    float ag = 1. - abs(2.*gNoise(vec3(p.x*24., p.y*13. + t*1.5, p.z*24.) + 1.6*ortu) - 1.);
+    return vec3(ortu*.016 + ince*.0032 + boncuk*boncuk*.0032, pow(max(ag, 0.), 7.), 30.);
+  }
+  return vec3(gNoise(p*330.)*.0016 + gNoise(p*120.)*.002, 0., 330.);
+}
+vec3 suDunya(vec3 d, float s){ // what a ray leaving the water sees: the real background plus the studio lights
+  vec3 c = vec3(0.);
+  #if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_CUBE_UV)
+    c = textureCubeUV(envMap, envMapRotation*inverseTransformDirection(d, viewMatrix), max(uRough, s*.95 - .02)).rgb*envMapIntensity;
+  #endif
+  c = c/(1. + .45*max(c.r, max(c.g, c.b))); // huge lamps must not wash the water out
+  return c + gStudyo(gYon(d), s)*uStudyo*mix(.8, .12, uAydin);
+}
+`;
+const YUZEY_GLSL = `
+  #include <normal_fragment_maps>
+  float dMask = 0.;
+  if (uDoku == 9) {
+    float ince = 1. - smoothstep(.3, .9, length(fwidth(vObj))*60.*uDokuB);
+    vec4 su = suYuzey(vObj*uDokuB, uZaman*uAkis.z*2., ince);
+    dMask = su.w;
+    vec3 sX = dFdx(vViewPosition), sY = dFdy(vViewPosition), r1 = cross(sY, normal), r2 = cross(normal, sX);
+    float det = dot(sX, r1), k = mix(1.6, 3., uHayalet)*uDokuG*4.;
+    vec3 yn = abs(det)*normal + sign(det)*k*(dot(su.xyz, dFdx(vObj))*r1 + dot(su.xyz, dFdy(vObj))*r2);
+    float bn = dot(yn, yn);
+    if (bn > 1e-20 && bn < 1e20) {
+      yn /= sqrt(bn);
+      normal = normalize(mix(normal, yn, smoothstep(-.1, .25, dot(yn, normalize(vViewPosition)))));
+    }
+  } else if (uDoku > 0) {
+    vec3 dk = gDoku(vObj); dMask = dk.y;
+    float ince = 1. - smoothstep(.35, 1.1, length(fwidth(vObj))*dk.z*uDokuB); // too fine to draw: fade, no flicker
+    vec3 sX = dFdx(vViewPosition), sY = dFdy(vViewPosition), r1 = cross(sY, normal), r2 = cross(normal, sX);
+    float det = dot(sX, r1), h = dk.x*mix(1.6, 3., uHayalet)*uDokuG*2.2*ince;
+    vec3 yn = abs(det)*normal + sign(det)*(dFdx(h)*r1 + dFdy(h)*r2);
+    float bn = dot(yn, yn), eg = dot(normal, normal);
+    if (bn > 1e-20 && bn < 1e20 && eg > 0.) { // slivers have no direction: keep the plain normal
+      yn /= sqrt(bn);
+      if (dot(yn, normal) > .05) normal = yn;
+    }
+  }
+`;
+const BOYA_GLSL = `
+  {
+    vec3 vd = normalize(vViewPosition), nn = normalize(normal);
+    float nv = clamp(dot(nn, vd), 0., 1.), kr = 1. - nv, ac = 1. - vKapali, koyu = 1. - uAydin, s = mix(.012, .95, uRough);
+    vec3 renk = mix(uRenk, uRenk2, clamp(uGecis*pow(kr, 1.4)*1.5, 0., 1.));
+    bool catlak = uDoku == 3;
+    if (!catlak && uDoku < 8) renk = mix(renk, uRenk2, dMask*uDokuG);
+    vec3 yan = gStudyo(gYon(reflect(-vd, nn)), s); // the studio in the surface
+    vec3 gok = gTayf(nv*1.1 + nn.y*.55 + nn.x*.35 + uFilm);
+    vec3 isima = totalEmissiveRadiance*mix(.28 + .8*kr*kr, 1.5*pow(kr, 2.2), uParE)*mix(.4, 1., ac);
+    float metal = smoothstep(.35, .65, metalnessFactor);
+    vec3 sonuc = vec3(0.);
+
+    if (metal > 0.) {
+      vec3 f = mix(renk, vec3(1.), .85*pow(kr, 5.));
+      vec3 m = mix(outgoingLight - totalEmissiveRadiance, yan*f, uStudyo)*mix(.16, 1.12, ac*ac);
+      m *= mix(1., mix(.05, 1., smoothstep(.1, .8, nv)), uAydin); // dark outline on bright backgrounds
+      sonuc += metal*(m + renk*uKenar*.7*pow(kr, 3.)*ac*koyu);
+    }
+    if (uDoku == 9 && metal < 1. && uGlass > 0.) {
+      // a round body of water: the ray bends on the way in and again on the way out, so the world hangs upside down in it
+      vec3 ig = refract(-vd, nn, 1./max(1.01, uIor)); float yol = -dot(nn, ig)*2.;
+      vec3 cn = normalize(nn + ig*yol), cik = refract(ig, -cn, uIor);
+      if (dot(cik, cik) < .01) cik = reflect(ig, -cn);
+      vec3 ic = suDunya(cik, s + .3), yz = suDunya(reflect(-vd, nn), s);
+      if (uDisp > .05) { vec3 k = nn*uDisp*.012; ic.r = suDunya(normalize(cik - k), s + .3).r; ic.b = suDunya(normalize(cik + k), s + .3).b; }
+      float F = .035 + .965*pow(kr, 4.5);
+      float ig0 = dot(ic, vec3(.3, .59, .11)); ic = mix(vec3(ig0), ic, .6);
+      ic = mix(ic*ic*.4 + ic*.08, max(ic, vec3(.6)), uAydin);  // in the dark only gathered light shows, the rest stays clear
+      yz = mix(vec3(dot(yz, vec3(.3, .59, .11))), yz, .6);
+      vec3 em = exp(-(1. - renk*.985)*yol*(.25 + uYogun*4.)); // red light is lost first, thick water turns blue
+      float su = smoothstep(.009, .0165, dMask);
+      vec3 c = ic*em*(1. - F)*mix(.45, 1., ac) + yz*F*1.15;
+      c += max(gStudyo(gYon(reflect(-vd, nn)), s) - .75, 0.)*.75*uStudyo*(1. - uRough);    // sharp glints
+      c += renk*em*(vec3(.02,.05,.065) + .12*su*uDokuG)*ac;                                                // light scattered in the wave crests
+      c += mix(renk, vec3(1.), .6)*uKenar*.35*pow(kr, 3.5)*ac*koyu;
+      sonuc += (1. - metal)*uGlass*c;
+    } else if (metal < 1. && uGlass > 0.) {
+      // each color bends by its own amount, on the way in and out
+      vec3 b = nn*(.35 + uThick*.22); float d = uDisp*.018;
+      vec3 iR = refract(-vd, nn, 1./max(1.01, uIor - d*1.5)), iG = refract(-vd, nn, 1./max(1.01, uIor)), iB = refract(-vd, nn, 1./(uIor + d*1.5));
+      vec3 ic = gStudyo(gYon(normalize(iG - b)), s + .05);
+      if (uDisp > .05) ic = vec3(gStudyo(gYon(normalize(iR - b*(1.-d*2.))), s + .05).r, ic.g, gStudyo(gYon(normalize(iB - b*(1.+d*2.))), s + .05).b);
+      vec3 boya = mix(vec3(1.), renk, clamp(.12 + uYogun*.95, 0., 1.));
+      float F = mix(.05, 1., pow(kr, 2.6));
+      vec3 yz = mix(totalSpecular, yan, uStudyo);
+      ic *= 1. - .75*uAydin; yan *= 1. - .35*uAydin;
+      vec3 c = totalDiffuse*mix(vec3(1.), boya, .5)*mix(1., .5, pow(kr, 3.))      // what is behind
+        + ic*boya*uStudyo*(.07 + .3*smoothstep(.15, .85, kr) + .22*uYogun)        // light caught inside
+        + yz*F*.85 + max(yan - .9, 0.)*.45*uStudyo*(1. - uRough)                  // clear reflections
+        + renk*boya*(uRough*.13 + uYogun*.07)*ac;                                 // frost and color body
+      vec3 ken = mix(renk, gTayf(kr*1.6 + nn.y*.3 + .1)*1.3, clamp(uDisp/16., 0., .6));
+      c = c*mix(.55, 1., ac) + ken*uKenar*1.1*pow(kr, 2.8)*mix(.5, 1., ac)*koyu;
+      if (catlak) c += renk*(1. - dMask)*uDokuG*.45;
+      if (uDoku == 8) c += mix(renk, vec3(1.), .5)*dMask*uDokuG*.55*mix(.4, 1., ac);
+      c *= mix(1., mix(.04, .93, smoothstep(.05, .95, nv)), uAydin);
+      sonuc += (1. - metal)*uGlass*c;
+    }
+    if (metal < 1. && uGlass < 1.) {
+      vec3 nw = gYon(nn);
+      float ana = .5 + .5*dot(nw, normalize(vec3(-.55,.65,.55)));
+      vec3 yay = mix(vec3(.1,.1,.13), vec3(1.05), ana*ana) + .22*gStudyo(nw, .95);
+      vec3 k = catlak ? mix(renk, uRenk2, dMask) : renk;
+      if (catlak) isima *= (1. - dMask)*1.8;
+      vec3 c = mix(totalDiffuse, k*yay, uStudyo)*mix(.22, 1., ac)
+        + mix(totalSpecular, yan, uStudyo)*mix(.045, .8, pow(kr, 4.))*(1. - uRough*.85)*mix(.4, 1., ac)
+        + max(yan - .9, 0.)*.4*uStudyo*pow(1. - uRough, 3.)*ac
+        + renk*uKenar*pow(kr, 2.6)*ac*koyu;
+      sonuc += (1. - metal)*(1. - uGlass)*c;
+    }
+    if (uYanar > 0.) {
+      float l = dot(sonuc, vec3(.299,.587,.114));
+      sonuc = mix(sonuc, gok*(l*1.35 + .07*ac) + sonuc*.25, uYanar*.85*mix(1., .3 + .7*kr, uGlass));
+    }
+    outgoingLight = sonuc + isima;
+    // one broken pixel would spread over the whole picture through the bloom
+    float top = dot(outgoingLight, vec3(1.));
+    if (!(top >= 0. && top < 1e4)) outgoingLight = vec3(0.);
+  }
+  #include <opaque_fragment>
+`;
+function makeMaterial(p, hayaletMi) {
   const m = new THREE.MeshPhysicalMaterial({
     side: THREE.DoubleSide,
-    clearcoat: 1,
-    clearcoatRoughness: 0.04,
     specularIntensity: 1,
-    iridescenceIOR: 1.3,
-    iridescenceThicknessRange: [120, 720],
     envMapIntensity: 1.25,
   });
-  m.userData.g = {
-    uKenar: { value: 0 },
-    uYanar: { value: 0 },
-    uYogun: { value: 0 },
-    uGlass: { value: 1 },
-    uIor: { value: 1.5 },
-    uThick: { value: 1 },
-    uDisp: { value: 0 },
-    uRough: { value: 0 },
-    uTint: { value: new THREE.Color(1, 1, 1) },
-  };
+  const g = (m.userData.g = { uAkis: { value: new THREE.Vector3() } });
+  for (const k of ['uRenk', 'uRenk2']) g[k] = { value: new THREE.Color() };
+  for (const k of (
+    'uGlass uYanar uYogun uIor uThick uDisp uRough uGecis uFilm uParE uRig uStudyo ' +
+    'uIsikD uKontrast uKenar uDoku uDokuG uDokuB'
+  ).split(' '))
+    g[k] = { value: 0 };
+  g.uHayalet = { value: hayaletMi ? 1 : 0 };
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, glassShared, m.userData.g);
+    Object.assign(sh.uniforms, glassShared, g);
     sh.vertexShader =
-      'attribute float kapali; varying float vKapali;\n' +
-      sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vKapali = kapali;');
-    sh.fragmentShader =
-      'varying float vKapali; uniform float uAydin, uKenar, uYanar, uYogun; uniform float uGlass, uIor, uThick, uDisp, uRough, uEnvMix; uniform vec3 uTint;\n' +
-      sh.fragmentShader.replace(
-        '#include <opaque_fragment>',
-        `
-      #ifdef ENVMAP_TYPE_CUBE_UV
-      if (uGlass * uEnvMix > 0.0 && gl_FrontFacing) {
-        vec3 vd = normalize(vViewPosition), nn = normalize(normal);
-        float f = 1.0 - clamp(abs(dot(nn, vd)), 0.0, 1.0);
-        vec3 I = -vd, bend = nn * (0.5 + uThick * 0.3);
-        float er = max(uRough, 0.12), d = 0.22 + uDisp * 0.03;
-        vec3 rg = refract(I, nn, 1.0 / uIor);
-        vec3 dR = envMapRotation * inverseTransformDirection(normalize(rg - bend * (1.0 - d)), viewMatrix);
-        vec3 dG = envMapRotation * inverseTransformDirection(normalize(rg - bend), viewMatrix);
-        vec3 dB = envMapRotation * inverseTransformDirection(normalize(rg - bend * (1.0 + d)), viewMatrix);
-        vec3 envR = vec3(textureCubeUV(envMap, dR, er).r, textureCubeUV(envMap, dG, er).g, textureCubeUV(envMap, dB, er).b) * envMapIntensity;
-        float F = 0.04 + 0.96 * pow(f, 5.0);
-        outgoingLight += envR * uTint * (1.0 - F) * uGlass * uEnvMix * 0.75;
-      }
-      #endif
-      if (uKenar > 0.0) { // ghost only: shading between bones, outline, real glass and hologram
-        vec3 hn = normalize(normal); float nv = clamp(abs(dot(hn, normalize(vViewPosition))), 0.0, 1.0), ac = 1.0 - vKapali, kr = 1.0 - nv, koyu = 1.0 - uAydin;
-        vec3 gok = 0.5 + 0.5 * cos(6.28318 * (nv * 1.1 + hn.y * 0.55 + hn.x * 0.35 + vec3(0.0, 0.33, 0.67)));
-        float met = smoothstep(0.35, 0.65, metalnessFactor);
-        vec3 krom = outgoingLight * mix(0.22, 1.35, ac * ac) * mix(1.0, mix(0.04, 1.0, smoothstep(0.12, 0.92, nv)), uAydin) + diffuseColor.rgb * vec3(0.8, 0.86, 1.0) * (0.05 + 0.4 * kr * kr * kr) * ac * koyu;
-        vec3 kr3 = pow(kr, 2.4) * mix(vec3(0.86, 0.93, 1.0), gok * 1.25, clamp(uDisp / 14.0, 0.0, 0.75)); // dispersion splits at the edges
-        vec3 camR = outgoingLight * mix(mix(1.0, mix(1.55, 0.42, clamp(uEnvMix, 0.0, 1.0)), uGlass * koyu), 1.1, kr * kr) * mix(0.65, 1.0, ac) * mix(1.0, mix(0.3, 1.0, smoothstep(0.02, 0.7, nv)), uAydin);
-        camR = mix(camR, camR * uTint * mix(1.7, 0.75, kr) + uTint * 0.05 * ac * ac, min(1.0, uYogun)) + kr3 * uTint * 0.75 * mix(0.45, 1.0, ac) * koyu;
-        outgoingLight = mix(camR, krom, met);
-        float lum = dot(outgoingLight, vec3(0.299, 0.587, 0.114));
-        outgoingLight = mix(outgoingLight, gok * (lum * 1.15 + mix(0.34, 0.16, uGlass) * mix(0.4, 1.0, ac)) + outgoingLight * 0.25, uYanar * 0.85 * mix(1.0, 0.25 + 0.75 * kr, uGlass));
-      }
-      #include <opaque_fragment>`,
+      'attribute float kapali; varying float vKapali; varying vec3 vObj;\n' +
+      'uniform int uDoku; uniform float uZaman, uDokuG, uDokuB, uHayalet; uniform vec3 uAkis;\n' +
+      SU_GLSL +
+      sh.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        vKapali = kapali; vObj = position;
+        if (uDoku == 8) { // the water surface itself rises and falls as it runs down
+          vec3 q = position*uDokuB; float t = uZaman*uAkis.z*2.2;
+          float d = sin(q.y*34. + t*7. + 2.*sin(q.x*17. + q.z*13. + t)) + .6*sin(q.y*61. + t*11. + 3.*sin(q.z*29. - q.x*23.));
+          transformed += normal*(d*.0022 + .0015)*uDokuG*mix(1.6, 1., uHayalet);
+        }
+        if (uDoku == 9) transformed += normal*(suYuzey(position*uDokuB, uZaman*uAkis.z*2., 0.).w*1.4 - .003)*uDokuG*mix(1.6, 1., uHayalet);`,
       );
+    sh.fragmentShader = sh.fragmentShader
+      .replace('void main() {', SU_GLSL + ISIK_GLSL + '\nvoid main() {')
+      .replace('#include <normal_fragment_maps>', YUZEY_GLSL)
+      .replace('#include <opaque_fragment>', BOYA_GLSL);
   };
   applyParams(m, p);
   return m;
