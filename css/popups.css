@@ -1,0 +1,44 @@
+/* Messages and narrow screens */
+.load {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: var(--soft);
+  pointer-events: none;
+  transition: opacity 0.6s;
+}
+@media (max-width: 760px) {
+  .dock {
+    display: flex;
+    gap: 8px;
+    width: auto;
+    max-width: calc(100% - 24px);
+  }
+  .rail {
+    overflow-x: auto;
+  }
+  .rail.side {
+    position: static;
+  }
+  .rail hr {
+    width: 1px;
+    height: auto;
+    margin: 6px 2px;
+  }
+  .tb[data-tip]:hover::after {
+    display: none;
+  }
+  .panel {
+    top: auto;
+    bottom: 80px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: 46vh;
+  }
+  .toggleP {
+    display: flex;
+  }
+}

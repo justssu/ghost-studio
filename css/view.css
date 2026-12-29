@@ -1,0 +1,87 @@
+/* View gizmo and shortcuts */
+.vnav {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  z-index: 6;
+}
+#axes {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+}
+#axes:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.vnav .rail {
+  flex-direction: column;
+}
+.vnav .rail hr {
+  width: 26px;
+  height: 1px;
+  margin: 2px 0;
+}
+.vnav .tb[data-tip]:hover::after {
+  bottom: auto;
+  top: 50%;
+  left: auto;
+  right: calc(100% + 12px);
+  transform: translateY(-50%);
+}
+body.clean :is(.panel, .toggleP, .dock, .vnav, .fly, #keys, #modalMsg, #modelMsg, #brushCur, #symMark) {
+  display: none !important;
+}
+#modalMsg,
+#keys {
+  position: fixed;
+  font-weight: 600;
+  font-size: 13px;
+  z-index: 8;
+}
+#modalMsg {
+  left: 50%;
+  bottom: 84px;
+  width: max-content;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  white-space: pre-wrap;
+  max-width: calc(100vw - 24px);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+#modalMsg[hidden],
+#keys[hidden] {
+  display: none;
+}
+#keys {
+  right: 108px;
+  top: 128px;
+  width: 330px;
+  max-width: calc(100vw - 124px);
+  max-height: calc(100vh - 160px);
+  overflow: auto;
+  padding: 16px;
+}
+#keys dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 7px 14px;
+  margin: 0;
+}
+#keys dt {
+  color: #fff;
+}
+#keys dd {
+  margin: 0;
+  color: #b9bcc4;
+}
+#keys h4 {
+  grid-column: 1/-1;
+  margin: 6px 0 0;
+  font-size: 13px;
+}

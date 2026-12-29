@@ -1,0 +1,279 @@
+/* Character, pose and layer cards */
+aside.panel {
+  width: 328px;
+}
+#hayaletUst {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  gap: 12px;
+  flex: none;
+  pointer-events: none;
+}
+#hayaletUst > * {
+  pointer-events: auto;
+}
+.sekme {
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  align-items: center;
+}
+.sekme button.s {
+  flex: 1;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font:
+    700 14px Manrope,
+    sans-serif;
+  cursor: pointer;
+}
+.sekme button.s:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.sekme button.s.on {
+  background: #f3eeff;
+  color: #1a1430;
+}
+.gizli {
+  display: none !important;
+}
+aside.panel #bgCard {
+  position: static;
+  box-shadow: none;
+  padding-bottom: 16px;
+}
+#eskiUst {
+  display: none;
+}
+.hs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cip {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--ink);
+  font:
+    600 12.5px Manrope,
+    sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cip:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+.cip.on {
+  background: #f3eeff;
+  color: #1a1430;
+}
+.cip:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.cip:focus-visible,
+.kart:focus-visible,
+.sekme button:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
+.izg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+.kart {
+  position: relative;
+  border: 0;
+  border-radius: 12px;
+  padding: 0 0 7px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink);
+  font:
+    600 11px/1.25 Manrope,
+    sans-serif;
+  cursor: pointer;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 4px;
+  overflow: hidden;
+  align-content: start;
+}
+.kart:hover {
+  background: rgba(255, 255, 255, 0.13);
+}
+.kart.on {
+  box-shadow: inset 0 0 0 2px var(--acc);
+}
+.kart img,
+.kart i {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3/4;
+  object-fit: cover;
+}
+.kart span {
+  padding: 0 5px;
+  overflow-wrap: anywhere;
+}
+.kart em {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.55);
+  font:
+    700 13px/22px Manrope,
+    sans-serif;
+  display: none;
+}
+.kart:hover em {
+  display: block;
+}
+.not {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: #b9bcc4;
+}
+.ikili {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.sec {
+  width: 100%;
+  height: 38px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #24262c;
+  color: var(--ink);
+  font:
+    600 13px Manrope,
+    sans-serif;
+  padding: 0 10px;
+}
+.sec:focus-visible {
+  outline: 2px solid var(--acc);
+}
+.kemikAd {
+  font-weight: 800;
+  font-size: 16px;
+  margin: 0;
+}
+.kemikLat {
+  margin: 0 0 6px;
+  color: #b9bcc4;
+  font-size: 12.5px;
+  font-style: italic;
+}
+.kay {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  margin: 10px 0;
+  font-weight: 600;
+  font-size: 13px;
+  color: #b9bcc4;
+}
+.kay input {
+  grid-column: 1/-1;
+}
+.kay output {
+  font-variant-numeric: tabular-nums;
+}
+#hayaletUst .card section + section,
+.card.hk section + section {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.kaykutu {
+  max-height: calc(100vh - 100px);
+}
+.katman {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  gap: 4px;
+  align-items: center;
+  margin: 6px 0;
+  font-weight: 600;
+  font-size: 13px;
+}
+.katman b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bas {
+  height: 44px;
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  background: var(--acc);
+  color: #fff;
+  font:
+    700 14px Manrope,
+    sans-serif;
+  cursor: pointer;
+}
+.bas:hover {
+  background: #a48cff;
+}
+.bas:disabled {
+  opacity: 0.5;
+}
+.bas.iki {
+  background: rgba(255, 255, 255, 0.1);
+}
+.bas.iki:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+#tutCv {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+body.clean #tutCv {
+  display: none;
+}
+.panel::-webkit-scrollbar {
+  display: none;
+}
+@media (max-width: 760px) {
+  aside.panel {
+    width: auto;
+  }
+}
+#selMatBtn {
+  display: none;
+}
+#ctrlCard #selMatFly {
+  position: static;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 0;
+  margin-bottom: 8px;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  backdrop-filter: none;
+}
+#ctrlCard #selMatFly #swatches {
+  grid-column: 1/-1;
+}
