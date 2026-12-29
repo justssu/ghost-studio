@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="author" content="justssu" />
     <meta name="description" content="Pose and animate a chrome and glass skeleton ghost in your browser, then save images and videos." />
     <title>Ghost Studio</title>
@@ -14,6 +14,10 @@
     <link rel="stylesheet" href="css/panel.css" />
     <link rel="stylesheet" href="css/popups.css" />
     <link rel="stylesheet" href="css/view.css" />
+    <link rel="stylesheet" href="css/layout.css" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   </head>
   <body>
     <canvas id="c"></canvas>
@@ -35,7 +39,7 @@
             <circle cx="4" cy="18" r="1.4" />
           </svg>
         </button>
-        <button class="tb" id="brushBtn" style="width: 20px; margin-left: -4px" data-tip="Brush settings" aria-haspopup="true">
+        <button class="tb" id="brushBtn" data-tip="Brush settings" aria-haspopup="true">
           <svg viewBox="0 0 24 24" style="width: 14px; height: 14px"><path d="M6 9l6 6 6-6" /></svg>
         </button>
         <hr />
@@ -169,7 +173,8 @@
         padding: 10px 14px;
         font-weight: 600;
         font-size: 13px;
-        max-width: 320px;
+        width: max-content;
+        max-width: min(320px, calc(100vw - 24px));
         z-index: 7;
       "
     ></div>
@@ -177,7 +182,6 @@
     <div
       class="fly g"
       id="bgFly"
-      style="grid-template-columns: minmax(0, 1fr); width: 344px; padding: 12px"
       aria-label="Backgrounds"
     >
       <div class="sw" id="bgs"></div>
@@ -196,7 +200,6 @@
     <div
       class="fly g"
       id="selMatFly"
-      style="grid-template-columns: minmax(0, 1fr); width: 262px; padding: 10px"
       aria-label="Materials"
     >
       <div class="sw" id="swatches"></div>
@@ -204,7 +207,6 @@
     <div
       class="fly g"
       id="matFly"
-      style="grid-template-columns: minmax(0, 1fr); width: 262px; padding: 10px"
       aria-label="Materials"
     >
       <div class="sw" id="matSw"></div>
@@ -265,7 +267,25 @@
     </div>
     <div class="g" id="modalMsg" role="status" hidden></div>
     <div class="g" id="keys" hidden>
-      <dl>
+      <button class="coll" id="keysClose" aria-label="Close shortcuts">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+      <dl class="parmak">
+        <h4>Touch</h4>
+        <dt>Drag a bone</dt>
+        <dd>Pose</dd>
+        <dt>Drag empty space</dt>
+        <dd>Orbit</dd>
+        <dt>Two fingers</dt>
+        <dd>Zoom and pan (orbit while drawing)</dd>
+        <dt>Double tap a point</dt>
+        <dd>Pin the hand or foot in place</dd>
+        <dt>Ring on the floor</dt>
+        <dd>Move the ghost; its dot turns it</dd>
+        <dt>Tap an object (V)</dt>
+        <dd>Select it, then drag</dd>
+      </dl>
+      <dl class="klavye">
         <h4>Ghost</h4>
         <dt>Grab a bone, pull</dt>
         <dd>Pose</dd>
@@ -386,6 +406,7 @@
         'transform',
         'panel',
         'background',
+        'layout',
         'tools',
         'physics',
         'pointer',

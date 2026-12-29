@@ -2,7 +2,7 @@
 'use strict';
 
 // ---------- export ----------
-const cikti = { kalite: 1080, sure: 0, fps: 30, don: false, is: false, dur: false };
+const cikti = { kalite: DOKUNMATIK ? 1440 : 2160, sure: 0, fps: 30, don: false, is: false, dur: false };
 const indir = (b, ad) => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(b);
@@ -19,12 +19,14 @@ let eskiFov = 0;
 function disaKur() {
   const k = kadrajKutu(),
     a = k.w / k.h,
-    s = cikti.kalite,
+    uzun = Math.max(a, 1 / a),
+    sinir = Math.min(renderer.capabilities.maxTextureSize, 8192),
+    s = Math.min(cikti.kalite, Math.floor(sinir / uzun)),
     w = 2 * Math.round((a >= 1 ? s * a : s) / 2),
     h = 2 * Math.round((a >= 1 ? s : s / a) / 2);
   cikti.is = true;
   eskiFov = camera.fov;
-  camera.fov = (2 * Math.atan((Math.tan((eskiFov * RAD) / 2) * k.h) / innerHeight)) / RAD;
+  camera.fov = (2 * Math.atan((Math.tan((eskiFov * RAD) / 2) * k.h) / (innerHeight * gorus.s))) / RAD;
   tc.getHelper().visible = false;
   resize(w, h, 1);
   return [w, h];
@@ -34,7 +36,7 @@ function disaBitir() {
   cikti.is = false;
   cikti.dur = false;
   renderer._lastT = undefined;
-  oran = TAM;
+  oran = DPR;
   resize();
   tc.getHelper().visible = !!tc.object;
 }
@@ -97,7 +99,7 @@ async function videoBlob(sure, ilerle) {
   try {
     let cfg = null;
     if (window.VideoEncoder)
-      for (const codec of ['avc1.640034', 'avc1.640033', 'avc1.64002a', 'avc1.4d0028']) {
+      for (const codec of ['avc1.64003c', 'avc1.640034', 'avc1.640033', 'avc1.64002a', 'avc1.4d0028']) {
         const c = {
           codec,
           width: w,

@@ -6,6 +6,14 @@
   --acc: #8b6cff;
   --glass: rgba(22, 17, 38, 0.62);
   --line: rgba(255, 255, 255, 0.12);
+  /* notch and home bar, panel width, interface scale, on-screen keyboard */
+  --gt: env(safe-area-inset-top, 0px);
+  --gr: env(safe-area-inset-right, 0px);
+  --gb: env(safe-area-inset-bottom, 0px);
+  --gl: env(safe-area-inset-left, 0px);
+  --sl: 0px;
+  --zm: 1;
+  --kb: 0px;
 }
 * {
   box-sizing: border-box;

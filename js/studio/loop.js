@@ -11,15 +11,21 @@ function resize(W, H, oran = DPR) {
     H = innerHeight;
   }
   camera.aspect = W / H;
-  camera.updateProjectionMatrix();
+  if (hayalet?.mesgul()) {
+    camera.clearViewOffset();
+    caPass.uniforms.orta.value.set(0.5, 0.5);
+    camera.updateProjectionMatrix();
+  } else gorusUygula();
   fitMedia();
+  // phones: 2 samples are enough on very dense screens and halve the memory
+  const ornek = DOKUNMATIK && W * H * oran * oran > 3e6 ? 2 : 4;
+  composer.renderTarget1.samples = composer.renderTarget2.samples = ornek;
   renderer.setPixelRatio(oran);
   composer.setPixelRatio(oran);
   renderer.setSize(W, H, !disa);
   composer.setSize(W, H);
-  floor.getRenderTarget().setSize(W * oran * 0.5, H * oran * 0.5);
+  floor.getRenderTarget().setSize(W * Math.min(oran, 2), H * Math.min(oran, 2));
 }
-addEventListener('resize', () => resize());
 
 const glowLights = [];
 for (let i = 0; i < 6; i++) {
@@ -100,6 +106,7 @@ function kare(t, disa) {
   hayalet?.guncelle(disa ? Math.max(0, dt) : Math.min(dt, 0.1), t, disa);
   updateGlowLights();
   if (!disa) {
+    gorusAdim();
     controls.update();
     drawAxes();
   }

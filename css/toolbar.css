@@ -1,15 +1,18 @@
 /* Bottom toolbar */
 .dock {
   position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 16px;
-  width: max-content;
+  left: calc(var(--sl) / var(--zm));
+  right: 0;
+  bottom: calc(16px + var(--gb));
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 12px;
+  pointer-events: none;
 }
-.rail.side {
-  position: absolute;
-  left: calc(100% + 10px);
-  top: 0;
+.dock > * {
+  pointer-events: auto;
 }
 .rail {
   padding: 7px;

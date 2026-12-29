@@ -162,7 +162,11 @@ function bas(e) {
   setRay(e);
   const h = bak(e.clientX, e.clientY, e),
     z = performance.now();
-  const cift = sonBas && z - sonBas.z < 380 && Math.hypot(e.clientX - sonBas.x, e.clientY - sonBas.y) < 6;
+  const parmak = e.pointerType === 'touch';
+  const cift =
+    sonBas &&
+    z - sonBas.z < (parmak ? 450 : 380) &&
+    Math.hypot(e.clientX - sonBas.x, e.clientY - sonBas.y) < (parmak ? 24 : 6);
   sonBas = { z, x: e.clientX, y: e.clientY, bos: !h };
   if (!h) return;
   controls.enabled = false;
@@ -200,7 +204,7 @@ function oyna(e) {
   const g = tut.g,
     u = g.userData;
   if (!tut.basla) {
-    if (Math.hypot(e.clientX - tut.x, e.clientY - tut.y) < 3) return;
+    if (Math.hypot(e.clientX - tut.x, e.clientY - tut.y) < (e.pointerType === 'touch' ? 7 : 3)) return;
     tut.basla = 1;
     tut.gs = tut.zemin ? ciftler(g) : [g];
     if (!tut.zemin && u.klip) {
@@ -240,7 +244,7 @@ function oyna(e) {
   }
   if (e.shiftKey) {
     const n = camera.getWorldDirection(new THREE.Vector3()),
-      b = (2 * controls.d * Math.tan((camera.fov * Math.PI) / 360)) / innerHeight;
+      b = (2 * controls.d * Math.tan((camera.fov * Math.PI) / 360)) / (innerHeight * gorus.s);
     tut.kay.addScaledVector(n, -(e.clientY - tut.by) * b);
     tut.off.addScaledVector(n, 0);
     tut.x0 = 1;

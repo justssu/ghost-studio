@@ -251,7 +251,7 @@ function rebuildLiveStroke() {
 canvas.addEventListener('pointermove', e => {
   const c = $('brushCur');
   if (state.tool !== 'draw' || e.pointerType === 'touch') return;
-  const d = (brush.size * innerHeight) / (controls.d * Math.tan((camera.fov * Math.PI) / 360));
+  const d = (brush.size * innerHeight * gorus.s) / (controls.d * Math.tan((camera.fov * Math.PI) / 360));
   c.style.display = 'block';
   c.style.width = c.style.height = d + 'px';
   c.style.transform = `translate(${e.clientX - d / 2}px,${e.clientY - d / 2}px)`;

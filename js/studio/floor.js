@@ -41,8 +41,8 @@ const floor = new Reflector(new THREE.PlaneGeometry(60, 60), {
   shader: FloorShader,
   color: 0xf3ecff,
   clipBias: 0.003,
-  textureWidth: innerWidth * DPR * 0.5,
-  textureHeight: innerHeight * DPR * 0.5,
+  textureWidth: innerWidth * DPR,
+  textureHeight: innerHeight * DPR,
 });
 floor.material.transparent = true;
 floor.material.uniforms.color.value.set(THEMES[DEFAULT_THEME].floor);
@@ -68,10 +68,10 @@ window.skyBloom = bloom;
 bloom.strength = curTheme?.bloom ?? 0.28;
 composer.addPass(bloom);
 const caPass = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, amount: { value: 0.012 } },
+  uniforms: { tDiffuse: { value: null }, amount: { value: 0.012 }, orta: { value: new THREE.Vector2(0.5, 0.5) } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float amount; varying vec2 vUv;
-    void main(){ vec2 d = vUv - .5; vec2 o = d*amount*length(d)*2.;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float amount; uniform vec2 orta; varying vec2 vUv;
+    void main(){ vec2 d = vUv - orta; vec2 o = d*amount*length(d)*2.;
       vec4 c = texture2D(tDiffuse, vUv);
       gl_FragColor = vec4(texture2D(tDiffuse, vUv + o).r, c.g, texture2D(tDiffuse, vUv - o).b, c.a); }`,
 });

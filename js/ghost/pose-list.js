@@ -14,8 +14,8 @@ kS.add(kA.mesh, kB.mesh, new THREE.HemisphereLight(0xffffff, 0x4a4466, 1.4));
   l.position.set(-2, 3, 4);
   kS.add(l);
 }
-const kW = 132,
-  kH = 176,
+const kW = 264,
+  kH = 352,
   kR = new THREE.WebGLRenderTarget(kW, kH, { samples: 4 }),
   kPx = new Uint8Array(kW * kH * 4),
   kCv = document.createElement('canvas'),

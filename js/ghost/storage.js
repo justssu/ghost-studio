@@ -90,7 +90,7 @@ function durum() {
       deniz: ambient.visible,
     },
     kam: { t: controls.gT.toArray(), q: controls.gQ.toArray(), d: controls.gD },
-    cik: { kalite: cikti.kalite, sure: cikti.sure, fps: cikti.fps, don: cikti.don, kadraj },
+    cik: { kalite: cikti.kalite, sure: cikti.sure, fps: cikti.fps, don: cikti.don, kadraj, surum: 2 },
   };
 }
 async function yukle(D) {
@@ -182,7 +182,8 @@ async function yukle(D) {
     controls.d = controls.gD;
   }
   if (D.cik) {
-    const { kadraj: k, ...c } = D.cik;
+    const { kadraj: k, surum, ...c } = D.cik;
+    if (!surum) delete c.kalite; // older saves only hold the old 1080p default
     Object.assign(cikti, c);
     kadraj = k;
   }

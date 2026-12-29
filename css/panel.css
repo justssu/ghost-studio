@@ -1,9 +1,9 @@
 /* Left panel, cards, buttons */
 .panel {
   position: fixed;
-  left: 16px;
-  top: 16px;
-  bottom: 16px;
+  left: calc(16px + var(--gl));
+  top: calc(16px + var(--gt));
+  bottom: calc(16px + var(--gb));
   width: 276px;
   display: flex;
   flex-direction: column;
@@ -32,7 +32,7 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 #bgFly {
-  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   overflow-y: auto;
   scrollbar-width: thin;
 }
@@ -52,7 +52,7 @@
   justify-items: center;
   gap: 2px;
   font:
-    600 10.5px Manrope,
+    600 11.5px Manrope,
     sans-serif;
   cursor: pointer;
 }
@@ -118,8 +118,8 @@
 }
 #symMark {
   position: fixed;
-  left: 50%;
-  top: 50%;
+  left: var(--cx, 50%);
+  top: var(--cy, 50%);
   width: 22px;
   height: 22px;
   margin: -11px;
@@ -231,7 +231,7 @@
   justify-items: center;
   gap: 4px;
   font:
-    600 10.5px Manrope,
+    600 11.5px Manrope,
     sans-serif;
   color: var(--soft);
 }
@@ -473,8 +473,8 @@ input[type="color"]::-moz-color-swatch {
 .toggleP {
   display: none;
   position: fixed;
-  top: 16px;
-  left: 16px;
+  top: calc(16px + var(--gt));
+  left: calc(16px + var(--gl));
   height: 42px;
   padding: 0 16px;
   font:
@@ -513,7 +513,7 @@ input[type="color"]::-moz-color-swatch {
   align-content: center;
   gap: 3px;
   font:
-    600 10.5px Manrope,
+    600 11.5px Manrope,
     sans-serif;
 }
 .fly button:hover {
@@ -567,11 +567,4 @@ button.rowbtn:focus-visible {
   height: 26px;
   border-radius: 50%;
   flex: none;
-}
-@media (max-width: 760px) {
-  .fly {
-    left: 12px;
-    top: auto;
-    bottom: 82px;
-  }
 }

@@ -90,36 +90,9 @@ $('matSw').innerHTML = Object.keys(PRESETS)
   .join('');
 $('matSwatch').setAttribute('style', 'background:' + SWATCH_CSS[presetName]);
 $('bgSwatch').style.background = THEMES[DEFAULT_THEME].css;
-$('selMatBtn').addEventListener('click', e => {
-  const f = $('selMatFly'),
-    r = e.currentTarget.getBoundingClientRect();
-  if (innerWidth > 760) {
-    f.style.left = $('panel').getBoundingClientRect().right + 8 + 'px';
-    f.style.bottom = 'auto';
-    f.style.top = Math.max(16, r.top - 10) + 'px';
-  }
-  f.classList.toggle('on');
-});
-$('bgBtn').addEventListener('click', e => {
-  const f = $('bgFly'),
-    r = e.currentTarget.getBoundingClientRect();
-  if (innerWidth > 760) {
-    f.style.left = $('panel').getBoundingClientRect().right + 8 + 'px';
-    f.style.bottom = 'auto';
-    f.style.top = Math.max(16, r.top - 10) + 'px';
-  }
-  f.classList.toggle('on');
-});
-$('matBtn').addEventListener('click', e => {
-  const f = $('matFly'),
-    r = e.currentTarget.getBoundingClientRect();
-  if (innerWidth > 760) {
-    f.style.left = $('panel').getBoundingClientRect().right + 8 + 'px';
-    f.style.bottom = 'auto';
-    f.style.top = Math.max(16, Math.min(r.top - 10, innerHeight - 330)) + 'px';
-  }
-  f.classList.toggle('on');
-});
+$('selMatBtn').addEventListener('click', e => flyAc($('selMatFly'), e.currentTarget));
+$('bgBtn').addEventListener('click', e => flyAc($('bgFly'), e.currentTarget));
+$('matBtn').addEventListener('click', e => flyAc($('matFly'), e.currentTarget));
 $('matSw').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -233,7 +206,7 @@ $('modelIn').addEventListener('change', async e => {
 });
 $('toggleP').addEventListener('click', () => $('panel').classList.toggle('closed'));
 $('collapse').addEventListener('click', () => $('panel').classList.add('closed'));
-if (innerWidth < 760) $('panel').classList.add('closed');
+if (SAYFA.matches || KISA.matches) $('panel').classList.add('closed');
 document.querySelectorAll('.panel h3').forEach(h => {
   h.tabIndex = 0;
   h.setAttribute('role', 'button');
@@ -356,15 +329,8 @@ $('rail').addEventListener('click', e => {
   const b = e.target.closest('[data-tool]');
   if (!b) return;
   if (b.dataset.tool === 'shape') {
-    const f = $('fly'),
-      r = b.getBoundingClientRect();
-    if (innerWidth > 760) {
-      f.style.left = Math.max(12, r.left - 90) + 'px';
-      f.style.bottom = innerHeight - r.top + 14 + 'px';
-    }
-    $('matFly').classList.remove('on');
-    f.classList.toggle('on');
-    if (state.tool !== 'shape') setTool('shape');
+    if (state.tool !== 'shape') setTool('shape'); // first: a tab change closes open popups
+    flyAc($('fly'), b, true);
     return;
   }
   $('fly').classList.remove('on');

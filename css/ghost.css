@@ -99,7 +99,7 @@ aside.panel #bgCard {
   background: rgba(255, 255, 255, 0.05);
   color: var(--ink);
   font:
-    600 11px/1.25 Manrope,
+    600 12px/1.25 Manrope,
     sans-serif;
   cursor: pointer;
   display: grid;
@@ -199,7 +199,7 @@ aside.panel #bgCard {
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 .kaykutu {
-  max-height: calc(100vh - 100px);
+  max-height: calc(100dvh - 100px);
 }
 .katman {
   display: grid;
@@ -253,11 +253,6 @@ body.clean #tutCv {
 }
 .panel::-webkit-scrollbar {
   display: none;
-}
-@media (max-width: 760px) {
-  aside.panel {
-    width: auto;
-  }
 }
 #selMatBtn {
   display: none;

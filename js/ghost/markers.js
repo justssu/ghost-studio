@@ -8,23 +8,23 @@ canvas.after(cv);
 const cx = cv.getContext('2d');
 let kadraj = null; // {a: aspect} or null
 const kadrajKutu = () => {
-  if (!kadraj) return { w: innerWidth, h: innerHeight };
-  const h = Math.min(innerHeight * 0.94, (innerWidth * 0.94) / kadraj);
+  if (!kadraj) return { w: innerWidth * gorus.s, h: innerHeight * gorus.s };
+  const h = Math.min(gorus.h * 0.94, (gorus.w * 0.94) / kadraj);
   return { w: h * kadraj, h };
 };
 function isaretler() {
-  const r = Math.min(devicePixelRatio, 2);
+  const r = DPR;
   if (cv.width !== Math.round(innerWidth * r) || cv.height !== Math.round(innerHeight * r)) {
-    cv.width = innerWidth * r;
-    cv.height = innerHeight * r;
+    cv.width = Math.round(innerWidth * r);
+    cv.height = Math.round(innerHeight * r);
   }
   cx.setTransform(r, 0, 0, r, 0, 0);
   cx.clearRect(0, 0, innerWidth, innerHeight);
   if (uiOff) return;
   if (sekme === 'cek' && kadraj) {
     const k = kadrajKutu(),
-      x = (innerWidth - k.w) / 2,
-      y = (innerHeight - k.h) / 2;
+      x = gorus.x - k.w / 2,
+      y = gorus.y - k.h / 2;
     cx.fillStyle = 'rgba(8,8,12,.62)';
     cx.beginPath();
     cx.rect(0, 0, innerWidth, innerHeight);
@@ -104,7 +104,7 @@ function isaretler() {
         H.kemik >= 0 && !H.n
           ? KEMIKLER[H.kemik][1]
           : (H.k === 'el' || H.k === 'ayak') && !tut
-            ? 'double click: pin'
+            ? (DOKUNMATIK ? 'double tap: pin' : 'double click: pin')
             : '';
     cx.font = '700 13px Manrope,sans-serif';
     const w1 = cx.measureText(a).width;

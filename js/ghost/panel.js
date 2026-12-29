@@ -13,7 +13,18 @@ $('hayaletUst').innerHTML =
   `<button class="s" data-s="karakter" role="tab">Character</button>` +
   `<button class="s" data-s="evren" role="tab">World</button>` +
   `<button class="s" data-s="cek" role="tab">Capture</button></div>`;
-$('hayaletUst').firstChild.append($('collapse'));
+const buyut = document.createElement('button');
+buyut.className = 'coll';
+buyut.id = 'buyut';
+buyut.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" /></svg>';
+const buyukYap = v => {
+  document.body.classList.toggle('buyuk', v);
+  buyut.setAttribute('aria-label', v ? 'Smaller panel' : 'Taller panel');
+  buyut.setAttribute('aria-expanded', v);
+};
+buyukYap(false);
+buyut.addEventListener('click', () => buyukYap(!document.body.classList.contains('buyuk')));
+$('hayaletUst').firstChild.append(buyut, $('collapse'));
 $('collapse').setAttribute('aria-label', 'Close panel');
 const kart = document.createElement('div');
 kart.style.display = 'contents';
@@ -100,8 +111,7 @@ function pozPanel(u) {
       ${satir(sabit, 'margin-top:6px')}
     </section>
     <section>
-      <input class="txt" id="pAra" placeholder="Search poses" aria-label="Search poses" value="${esc(aranan)}"
-        style="height:38px;font-size:14px;margin-bottom:8px">
+      <input class="txt" id="pAra" placeholder="Search poses" aria-label="Search poses" value="${esc(aranan)}">
       ${satir(grup.join(''))}
       <div class="izg">${izgara()}</div>
     </section>`);
@@ -129,7 +139,7 @@ function hareketPanel(u) {
   return kartKutu(`${oynayan}<section>
       ${satir(grup.map(x => dugme('hg', x, x === hGrup, `data-v="${x}"`)).join(''))}
       <div class="izg">${izgara()}</div>
-      <p class="not">Recorded human motion. Hover to preview.</p>
+      <p class="not">Recorded human motion. ${DOKUNMATIK ? 'Tap to play.' : 'Hover to preview.'}</p>
     </section>`);
 }
 
@@ -160,7 +170,7 @@ function katmanSatiri(x) {
 function evrenPanel() {
   const L = art.children.filter(x => x.userData.art && x.userData.kind !== 'hayalet');
   const bos = '<p class="not">Your drawings and images are listed here. They all reflect in the chrome.</p>';
-  const resimEkle = `<label class="cip" style="line-height:32px">+ Image layer<input
+  const resimEkle = `<label class="cip">+ Image layer<input
     type="file" id="rKat" accept="image/*" multiple hidden></label>`;
   return kartKutu(
     '<div class="ptop" style="margin:0 0 8px">Layers</div>' +
@@ -199,7 +209,7 @@ const KUNYE = `<p class="not">Skeleton: “Skeleton” by Diego Luján García,
     target="_blank" rel="noopener">licenses</a>.</p>`;
 
 function cekPanel() {
-  const proje = `<label class="cip" style="line-height:32px">Open project<input
+  const proje = `<label class="cip">Open project<input
     type="file" id="pAc" accept=".json" hidden></label>`;
   return (
     kartKutu(`<section>
@@ -230,6 +240,7 @@ function ciz() {
     acikSekme = sekme + alt;
     for (const f of ['fly', 'matFly', 'bgFly']) $(f)?.classList.remove('on');
   } // keep open popups from leaking into another section
+  document.body.classList.toggle('cek', sekme === 'cek');
   document.querySelectorAll('.sekme .s').forEach(b => {
     b.classList.toggle('on', b.dataset.s === sekme);
     b.setAttribute('aria-selected', b.dataset.s === sekme);

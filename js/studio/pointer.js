@@ -56,7 +56,10 @@ canvas.addEventListener('pointerdown', e => {
   if (e.button !== 0 || spaceHeld || e.altKey) return;
   setRay(e);
   downAt = { x: e.clientX, y: e.clientY };
-  if (state.tool === 'select' && tc.axis !== null) return;
+  if (state.tool === 'select' && tc.axis !== null) {
+    downAt = null;
+    return;
+  }
   if (state.tool === 'poz') {
     hayalet?.bas(e);
     return;
@@ -142,7 +145,8 @@ canvas.addEventListener('pointermove', e => {
     return;
   }
   if (drag) {
-    if (!drag.moved && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 4) return;
+    if (!drag.moved && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < (e.pointerType === 'touch' ? 9 : 4))
+      return;
     setRay(e);
     const p = hitPlane();
     if (p) {
@@ -163,7 +167,7 @@ function endPointer(e) {
     return;
   }
   if (state.tool === 'select' && downAt && e.button === 0 && !spaceHeld) {
-    if (Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 5 && tc.axis === null) {
+    if (Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < (e.pointerType === 'touch' ? 12 : 5) && tc.axis === null) {
       setRay(e);
       const h = pickArt();
       select(h ? h.obj : null);

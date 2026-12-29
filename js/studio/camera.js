@@ -58,15 +58,15 @@ class FreeNav {
       .normalize();
   }
   pan(dx, dy) {
-    const k = (2 * this.gD * Math.tan((this.cam.fov * Math.PI) / 360)) / innerHeight;
+    const k = (2 * this.gD * Math.tan((this.cam.fov * Math.PI) / 360)) / (innerHeight * gorus.s);
     this.gT.add(new THREE.Vector3(-dx * k, dy * k, 0).applyQuaternion(this.gQ));
   }
   zoom(f) {
     this.gD = THREE.MathUtils.clamp(this.gD * f, this.minDistance, this.maxDistance);
   }
   down(e) {
-    if (!this.enabled) return;
     this.ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!this.enabled) return;
     this.grabSign();
     if (e.pointerType === 'touch') this.mode = this.left ? 'orbit' : null;
     else if (e.button === 1 || (e.button === 0 && e.altKey))
@@ -139,10 +139,10 @@ class FreeNav {
     objs.forEach(o => box.expandByObject(o));
     if (box.isEmpty()) return;
     const s = box.getBoundingSphere(new THREE.Sphere()),
-      f = (this.cam.fov * Math.PI) / 360;
+      f = Math.atan((Math.tan((this.cam.fov * Math.PI) / 360) * gorus.h) / (innerHeight * hedef.s));
     this.gT.copy(s.center);
     this.gD = THREE.MathUtils.clamp(
-      (s.radius * 1.15) / Math.sin(Math.min(f, Math.atan(Math.tan(f) * this.cam.aspect))),
+      (s.radius * 1.15) / Math.sin(Math.min(f, Math.atan(Math.tan(f) * (gorus.w / gorus.h)))),
       this.minDistance,
       this.maxDistance,
     );

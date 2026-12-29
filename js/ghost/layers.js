@@ -156,10 +156,10 @@ function aydinBak(t) {
   const u = glassShared.uAydin;
   u.value += (aydin - u.value) * 0.12;
 }
-// smoothness: resolution drops while moving and returns at rest (export is always full quality)
-const TAM = Math.min(devicePixelRatio, 2);
-let oran = TAM,
-  hizli = Math.min(TAM, 1.25),
+// always full resolution; only a device that cannot keep up gets less while things move, and full again at rest
+let oran = DPR,
+  hizli = DPR,
+  sonDPR = DPR,
   kareS = 1 / 60,
   sonHar = 0,
   oranT = 0;
@@ -176,14 +176,16 @@ function akis(dt, t) {
       (video && !video.paused);
   if (har) sonHar = t;
   if (dt > 0) kareS += (Math.min(dt, 0.1) - kareS) * 0.1;
+  if (sonDPR !== DPR) oran = hizli = sonDPR = DPR; // moved to another screen or zoomed
+  const taban = Math.min(DPR, 1.5);
   let ist = oran;
-  if (t - sonHar > 0.5) ist = TAM;
+  if (t - sonHar > 0.5) ist = DPR;
   else if (har) {
     if (oran > hizli) {
       ist = hizli;
       kareS = 1 / 60;
-    } else if (t - oranT > 1 && kareS > 1 / 42 && hizli > 1) {
-      hizli = Math.max(1, hizli * 0.85);
+    } else if (t - oranT > 1 && kareS > 1 / 27 && hizli > taban) {
+      hizli = Math.max(taban, hizli * 0.85);
       ist = hizli;
       kareS = 1 / 60;
     }

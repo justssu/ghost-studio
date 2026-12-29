@@ -3,14 +3,14 @@
 
 // ---------- background thumbnails ----------
 const thumbQ = Object.keys(THEMES).filter(k => k !== 'Prism void' && k !== 'Custom');
-const thumbRT = new THREE.WebGLRenderTarget(88, 88),
+const thumbRT = new THREE.WebGLRenderTarget(132, 132),
   thumbCam = new THREE.PerspectiveCamera(84, 1, 0.1, 200),
   thumbScene = new THREE.Scene();
 thumbCam.rotation.x = 0.12;
 thumbScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), skyMat));
-const thumbPx = new Uint8Array(88 * 88 * 4),
+const thumbPx = new Uint8Array(132 * 132 * 4),
   thumbCv = document.createElement('canvas');
-thumbCv.width = thumbCv.height = 88;
+thumbCv.width = thumbCv.height = 132;
 function nextThumb() {
   const k = thumbQ.shift(),
     T = THEMES[k],
@@ -19,16 +19,16 @@ function nextThumb() {
   skyMat.uniforms.uTime.value = 8;
   renderer.setRenderTarget(thumbRT);
   renderer.render(thumbScene, thumbCam);
-  renderer.readRenderTargetPixels(thumbRT, 0, 0, 88, 88, thumbPx);
+  renderer.readRenderTargetPixels(thumbRT, 0, 0, 132, 132, thumbPx);
   renderer.setRenderTarget(null);
   applySky(curTheme);
   skyMat.uniforms.uTime.value = t;
   const x = thumbCv.getContext('2d'),
-    im = x.createImageData(88, 88);
-  for (let r = 0; r < 88; r++)
-    for (let c = 0; c < 88; c++) {
-      const i = (r * 88 + c) * 4,
-        j = ((87 - r) * 88 + c) * 4;
+    im = x.createImageData(132, 132);
+  for (let r = 0; r < 132; r++)
+    for (let c = 0; c < 132; c++) {
+      const i = (r * 132 + c) * 4,
+        j = ((131 - r) * 132 + c) * 4;
       for (let n = 0; n < 3; n++) im.data[i + n] = 255 * Math.pow(thumbPx[j + n] / 255, 1 / 2.2);
       im.data[i + 3] = 255;
     }
@@ -57,7 +57,9 @@ let axBalls = [],
   axDrag = null;
 const axQ = new THREE.Quaternion(9, 9, 9, 9);
 function drawAxes() {
-  if (axQ.equals(camera.quaternion)) return;
+  const kat = Math.max(2, DPR);
+  if (axC.width !== Math.round(104 * kat)) axC.width = axC.height = Math.round(104 * kat);
+  else if (axQ.equals(camera.quaternion)) return;
   axQ.copy(camera.quaternion);
   const inv = camera.quaternion.clone().invert();
   axBalls = [
@@ -73,7 +75,7 @@ function drawAxes() {
       return { a, s, v, x: 52 + p.x * 38, y: 52 - p.y * 38, z: p.z };
     })
     .sort((m, n) => m.z - n.z);
-  axG.setTransform(2, 0, 0, 2, 0, 0);
+  axG.setTransform(kat, 0, 0, kat, 0, 0);
   axG.clearRect(0, 0, 104, 104);
   for (const b of axBalls) {
     const col = '#' + AXCOL[b.a].toString(16).padStart(6, '0');
@@ -121,9 +123,10 @@ axC.addEventListener('pointermove', e => {
 axC.addEventListener('pointerup', e => {
   if (axDrag && axDrag.n <= 3) {
     const r = axC.getBoundingClientRect(),
-      x = e.clientX - r.left,
-      y = e.clientY - r.top;
-    const b = [...axBalls].reverse().find(b => Math.hypot(b.x - x, b.y - y) < 12);
+      kat = 104 / r.width,
+      x = (e.clientX - r.left) * kat,
+      y = (e.clientY - r.top) * kat;
+    const b = [...axBalls].reverse().find(b => Math.hypot(b.x - x, b.y - y) < (e.pointerType === 'touch' ? 17 : 12));
     if (b) controls.view(b.v);
   }
   axDrag = null;
@@ -145,8 +148,10 @@ setGizmo('move');
 $('dupBtn').addEventListener('click', duplicate);
 $('frameBtn').addEventListener('click', frameView);
 $('homeBtn').addEventListener('click', () => controls.home());
-$('keysBtn').addEventListener('click', () => {
-  const k = $('keys');
-  k.hidden = !k.hidden;
-  $('keysBtn').setAttribute('aria-expanded', !k.hidden);
-});
+function kisayollar(ac) {
+  $('keys').hidden = !ac;
+  $('keysBtn').setAttribute('aria-expanded', ac);
+}
+$('keysBtn').addEventListener('click', () => kisayollar($('keys').hidden));
+$('keysClose').addEventListener('click', () => kisayollar(false));
+canvas.addEventListener('pointerdown', () => kisayollar(false), true);
