@@ -13,6 +13,7 @@ const LK = 176,
   lX = ((lCv.width = lCv.height = LK), lCv.getContext('2d'));
 lS.background = new THREE.Color(0x0b0a10);
 lS.add(lH.mesh);
+for (const L of glowLights) lS.add(new THREE.PointLight(0xffffff, 0, L.distance, L.decay)); // same lights, same shader
 {
   const b = lH.uygula(ilkPoz()).p[Motor.ix('head')];
   lC.position.set(b[0] + 0.33, b[1] + 0.12, b[2] + 0.8);
@@ -130,18 +131,11 @@ const lookCizim = lookIzgara(
   },
 );
 lookIsaret = () => lookSec.isaret();
-// both shaders are built in the background first, so opening the section does not freeze the scene
+// the shaders are built in the background first, so opening the section does not freeze the scene
 let lookHazir = false,
   lookIstendi = false;
 async function lookIsin() {
-  for (const k of ['Clear', 'Chrome']) {
-    applyParams(lM, { ...PRESETS[k] });
-    lS.environment = scene.environment;
-    renderer.setRenderTarget(lR); // previews and the main scene use different output settings
-    const s = renderer.compileAsync(lS, lC);
-    renderer.setRenderTarget(null);
-    await s.catch(() => {});
-  }
+  for (const t in TUR) await turIsit(t, iskeletGeo);
   lookHazir = true;
 }
 function lookIsle() {

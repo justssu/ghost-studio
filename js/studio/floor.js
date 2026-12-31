@@ -41,8 +41,8 @@ const floor = new Reflector(new THREE.PlaneGeometry(60, 60), {
   shader: FloorShader,
   color: 0xf3ecff,
   clipBias: 0.003,
-  textureWidth: innerWidth * DPR,
-  textureHeight: innerHeight * DPR,
+  textureWidth: (innerWidth * DPR) / 2,
+  textureHeight: (innerHeight * DPR) / 2,
 });
 floor.material.transparent = true;
 floor.material.uniforms.color.value.set(THEMES[DEFAULT_THEME].floor);
@@ -69,14 +69,14 @@ bloom.strength = curTheme?.bloom ?? 0.28;
 composer.addPass(bloom);
 const caPass = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, amount: { value: 0.012 }, orta: { value: new THREE.Vector2(0.5, 0.5) },
-    yumusak: { value: 0.35 }, duz: { value: 0 }, yon: { value: new THREE.Vector2(1, 0) }, oranti: { value: 1 } },
+    yumusak: { value: 0.35 }, duz: { value: 0 }, yon: { value: new THREE.Vector2(1, 0) }, oranti: { value: 1 }, tohum: { value: 0 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
   // red goes one way, blue the other, green stays; softness fills the space between them
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float amount, yumusak, duz, oranti; uniform vec2 orta, yon; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float amount, yumusak, duz, oranti, tohum; uniform vec2 orta, yon; varying vec2 vUv;
     void main(){ vec2 d = vUv - orta;
       vec2 o = mix(d*amount*length(d)*2., vec2(yon.x/oranti, yon.y)*amount*.3, duz);
       vec3 c = vec3(0.), w = vec3(0.); float gen = mix(.09, 1.1, yumusak);
-      float kay = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)))*43758.5453) - .5)*smoothstep(.1, .5, yumusak); // hides the steps
+      float kay = (fract(sin(dot(gl_FragCoord.xy + tohum, vec2(12.9898, 78.233)))*43758.5453) - .5)*smoothstep(.1, .5, yumusak); // hides the steps
       for (int i = -8; i <= 8; i++) {
         float t = (float(i) + kay)/8.;
         vec3 k = max(vec3(0.), 1. - abs(vec3(t - 1., t, t + 1.))/gen);
@@ -86,3 +86,18 @@ const caPass = new ShaderPass({
 });
 composer.addPass(caPass);
 composer.addPass(new OutputPass());
+
+// ---------- buffers: only the first one needs smooth edges, the second just carries finished pixels ----------
+const parKur = ornek => [ornek, 0].map(s => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: s }));
+const parBoy = (p, w, h) => p.forEach(t => t.setSize(Math.round(w), Math.round(h)));
+// two sets, so switching between moving and resting quality allocates nothing and never stutters
+const ORNEK = DOKUNMATIK ? 2 : 4,
+  tamPar = parKur(ORNEK),
+  hizPar = parKur(ORNEK);
+rt.dispose();
+composer.renderTarget2.dispose();
+function cizim([ilk, son]) {
+  composer.readBuffer = composer.renderTarget2 = ilk;
+  composer.writeBuffer = composer.renderTarget1 = son;
+  composer.render();
+}

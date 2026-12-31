@@ -900,7 +900,7 @@ function setTheme(name) {
   if (window.skyBloom) window.skyBloom.strength = T.bloom ?? 0.28;
   setEnvLights(T.lights);
   scene.environmentIntensity = T.envInt ?? 1.15;
-  scene.fog = T.fog ? new THREE.FogExp2(T.fog[0], T.fog[1]) : null;
+  sisKur(T.fog);
   if (window.skyFloor) window.skyFloor.material.uniforms.uGrid.value = window.skyGrid ? 0.12 : 0;
   sky.visible = true;
   scene.background = null;

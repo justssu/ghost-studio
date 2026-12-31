@@ -13,6 +13,7 @@ hayalet = {
   degisti,
   tutuyor: () => !!tut,
   mesgul: () => cikti.is,
+  canli,
   arac(t) {
     if (['draw', 'shape', 'text'].includes(t)) {
       if (sekme !== 'evren') {
@@ -108,6 +109,12 @@ hayalet = {
     } catch {
       /* first launch */
     }
+    // every ghost shader is built and drawn once behind the loading cover: no freeze later
+    for (const t in TUR) {
+      await turIsit(t, iskeletGeo);
+      turGoster(t);
+      await new Promise(r => setTimeout(r));
+    }
     if (D?.hayalet?.length)
       try {
         await yukle(D);
@@ -123,5 +130,8 @@ hayalet = {
     select(secili());
     ciz();
     hazir = true;
+    (async () => {
+      for (const t in TUR) await turIsit(t); // drawings and shapes
+    })();
   },
 };

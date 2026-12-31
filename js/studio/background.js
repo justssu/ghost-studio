@@ -63,7 +63,7 @@ function setMedia(src, w, h, wrap) {
   domeMat.map = wrap ? panoTex : null;
   domeMat.needsUpdate = true;
   dome.visible = wrap;
-  scene.fog = null;
+  sisKur();
   mediaEnv();
   videoT = clock.elapsedTime;
   $('wrapRow').hidden = false;

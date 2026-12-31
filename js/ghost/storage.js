@@ -8,6 +8,7 @@ let kirli = false,
 const degisti = () => {
   kirli = true;
   kirliT = performance.now();
+  uyan();
 };
 for (const n of ['pointerup', 'keyup', 'input', 'change']) addEventListener(n, () => degisti(), true);
 const xfYaz = g => ({ p: g.position.toArray(), q: g.quaternion.toArray(), s: g.scale.toArray() }),
@@ -93,7 +94,7 @@ function durum() {
       deniz: ambient.visible,
     },
     kam: { t: controls.gT.toArray(), q: controls.gQ.toArray(), d: controls.gD },
-    cik: { kalite: cikti.kalite, sure: cikti.sure, fps: cikti.fps, don: cikti.don, kadraj, surum: 2 },
+    cik: { foto: cikti.foto, video: cikti.video, sure: cikti.sure, fps: cikti.fps, don: cikti.don, kadraj, surum: 3 },
   };
 }
 async function yukle(D) {
@@ -186,8 +187,7 @@ async function yukle(D) {
     controls.d = controls.gD;
   }
   if (D.cik) {
-    const { kadraj: k, surum, ...c } = D.cik;
-    if (!surum) delete c.kalite; // older saves only hold the old 1080p default
+    const { kadraj: k, surum, kalite, ...c } = D.cik; // older saves hold one lower quality for both: start at the best
     Object.assign(cikti, c);
     kadraj = k;
   }

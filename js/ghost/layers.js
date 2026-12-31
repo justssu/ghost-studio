@@ -191,45 +191,57 @@ function aydinBak(t) {
   const u = glassShared.uAydin;
   u.value += (aydin - u.value) * 0.12;
 }
-// always full resolution; only a device that cannot keep up gets less while things move, and full again at rest
-let oran = DPR,
-  hizli = DPR,
-  sonDPR = DPR,
-  kareS = 1 / 60,
-  sonHar = 0,
-  oranT = 0;
+// full resolution; only a device that cannot keep up gets less while things move, and full again at rest
+let kareS = 1 / 60,
+  bosS = 1 / 60, // frame time with nothing to draw: battery savers and slow screens cap it, that is not our load
+  oranT = 0,
+  yuk = '',
+  oncekiHar = false;
 const akiyor = p => p.hiz > 0 && (p.akis > 0 || p.doku.startsWith('water')); // flowing looks never rest
+const canli = () =>
+  !!(
+    tut?.basla ||
+    controls.mode ||
+    tc.dragging ||
+    controls.autoRotate ||
+    Math.abs(controls.d - controls.gD) > 0.002 ||
+    controls.target.distanceTo(controls.gT) > 0.001 ||
+    controls.q.angleTo(controls.gQ) > 0.0005 ||
+    Math.abs(hedef.x - gorus.x) + Math.abs(hedef.y - gorus.y) > 0 ||
+    aydinKal ||
+    aydinF ||
+    Math.abs(aydin - glassShared.uAydin.value) > 0.004 ||
+    hepsi().some(g => {
+      const u = g.userData;
+      return u.gecis || u.klip?.oyna || akiyor(u.params) || u.params.damla;
+    })
+  );
 function akis(dt, t) {
-  const c = controls,
-    har =
-      tut?.basla ||
-      c.mode ||
-      tc.dragging ||
-      c.autoRotate ||
-      Math.abs(c.d - c.gD) > 0.02 ||
-      c.q.angleTo(c.gQ) > 0.004 ||
-      hepsi().some(g => g.userData.gecis || g.userData.klip?.oyna || akiyor(g.userData.params)) ||
-      (video && !video.paused);
-  if (har) sonHar = t;
-  if (dt > 0) kareS += (Math.min(dt, 0.1) - kareS) * 0.1;
-  if (sonDPR !== DPR) oran = hizli = sonDPR = DPR; // moved to another screen or zoomed
-  const taban = Math.min(DPR, 1.5);
-  let ist = oran;
-  if (t - sonHar > 0.5) ist = DPR;
-  else if (har) {
-    if (oran > hizli) {
-      ist = hizli;
-      kareS = 1 / 60;
-    } else if (t - oranT > 1 && kareS > 1 / 27 && hizli > taban) {
-      hizli = Math.max(taban, hizli * 0.85);
-      ist = hizli;
-      kareS = 1 / 60;
+  const y = temaAdi() + hepsi().map(g => g.userData.params.name);
+  if (y !== yuk) {
+    // another look or background costs a different amount: measure again
+    yuk = y;
+    kareS = 1 / 60;
+    oranT = t + 1;
+    if (hizOran !== DPR) {
+      hizOran = DPR;
+      hizBoy();
     }
   }
-  if (ist !== oran) {
-    oran = ist;
+  if (!hareketli && !oncekiHar && dt > 0) bosS += (Math.min(dt, 0.05) - bosS) * 0.08;
+  if (!hareketli || !oncekiHar) {
+    oncekiHar = hareketli;
+    oranT = Math.max(oranT, t);
+    kareS = 1 / 60;
+    return;
+  }
+  if (dt > 0) kareS += (Math.min(dt, 0.05) - kareS) * 0.08; // one slow frame alone changes nothing
+  const taban = Math.min(DPR, 1.25);
+  if (t - oranT > 0.8 && kareS > Math.max(1 / 48, bosS * 1.25) && hizOran > taban) {
+    hizOran = Math.max(taban, hizOran * Math.max(0.7, Math.sqrt(Math.max(1 / 60, bosS) / kareS)));
+    hizBoy();
+    kareS = 1 / 60;
     oranT = t;
-    resize(innerWidth, innerHeight, oran);
   }
 }
 let yImza = '',

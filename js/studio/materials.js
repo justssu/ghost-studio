@@ -8,11 +8,22 @@ const lookCss = p =>
   'background:' + (lookResim.has(p.name) ? `url(${lookResim.get(p.name)}) center/cover` : p.color);
 
 // uAydin: how bright the background is, uZaman: scene time
-const glassShared = { uAydin: { value: 0 }, uZaman: skyMat.uniforms.uTime };
+const glassShared = { uAydin: { value: 0 }, uZaman: skyMat.uniforms.uTime, uSis: sis.renk, uSisG: sis.guc };
 function applyParams(m, p) {
   const g = m.userData.g;
   if (!g) return; // image layer
   tamamla(p);
+  // a look whose shader is not built yet waits for it; the ghost keeps its old look until then
+  m.userData.bekler = null;
+  if (g.uHayalet.value && m.userData.surum && !isindi.has(turu(p) + '+')) {
+    m.userData.bekler = p;
+    turIsit(turu(p), iskeletGeo).then(() => {
+      if (m.userData.bekler !== p) return;
+      applyParams(m, p);
+      uyan();
+    });
+    return;
+  }
   const tint = new THREE.Color(p.color),
     metal = p.metalness > 0.5;
   m.color.copy(WHITE).lerp(tint, metal || p.transmission < 0.5 ? 1 : 0.15 + p.density * 0.3);
@@ -81,7 +92,7 @@ varying float vKapali; varying vec3 vObj;
 uniform float uAydin, uZaman, uHayalet, uGlass, uYanar, uYogun, uIor, uThick, uDisp, uRough, uGecis, uFilm, uParE,
   uStudyo, uIsikD, uKontrast, uKenar, uDokuG, uDokuB;
 uniform int uRig, uDoku;
-uniform vec3 uRenk, uRenk2, uAkis;
+uniform vec3 uRenk, uRenk2, uAkis, uSis; uniform float uSisG;
 
 float gHash(vec3 p){ p = fract(p*.3183099 + .1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float gNoise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f);
@@ -296,6 +307,7 @@ const BOYA_GLSL = `
     // one broken pixel would spread over the whole picture through the bloom
     float top = dot(outgoingLight, vec3(1.));
     if (!(top >= 0. && top < 1e4)) outgoingLight = vec3(0.);
+    float uzak = uSisG*vViewPosition.z; outgoingLight = mix(uSis, outgoingLight, exp(-uzak*uzak));
   }
   #include <opaque_fragment>
 `;
@@ -306,6 +318,7 @@ function makeMaterial(p, hayaletMi) {
     envMapIntensity: 1.25,
   });
   const g = (m.userData.g = { uAkis: { value: new THREE.Vector3() } });
+  m.customProgramCacheKey = () => 'v2';
   for (const k of ['uRenk', 'uRenk2']) g[k] = { value: new THREE.Color() };
   for (const k of (
     'uGlass uYanar uYogun uIor uThick uDisp uRough uGecis uFilm uParE uRig uStudyo ' +
@@ -337,4 +350,47 @@ function makeMaterial(p, hayaletMi) {
   };
   applyParams(m, p);
   return m;
+}
+
+// ---------- shaders are built in the background, so picking another look never freezes the page ----------
+// metal and solid looks share one shader, glass has two (its back side is drawn first), Water 2 has its own
+const TUR = { opak: 'Chrome', cam: 'Clear', su: 'Water2' };
+const turu = p => (p.doku === 'water2' ? 'su' : p.transmission > 0 ? 'cam' : 'opak');
+const isinan = new Map(); // kind of look: promise while it is being built
+const isindi = new Set();
+function turIsit(tur, geo) {
+  // geo: the ghost skeleton; its shader differs from the one for drawn objects
+  const ad = tur + (geo ? '+' : '');
+  if (isinan.has(ad)) return isinan.get(ad);
+  const is = (async () => {
+    // Chrome runs a shader it has just built up to four times slower than the same shader taken from its cache.
+    // So each one is built twice, and everything on screen uses the second copy.
+    for (const surum of ['v1', 'v2']) {
+      const G = new THREE.Group();
+      for (const yan of tur === 'cam' ? [null, THREE.BackSide] : [null]) {
+        const m = makeMaterial({ ...PRESETS[TUR[tur]] }, !!geo);
+        m.customProgramCacheKey = () => surum;
+        if (yan !== null) m.side = yan;
+        G.add(geo ? MESH3.hayalet(THREE, geo, m).mesh : new THREE.Mesh(isitGeo, m));
+      }
+      const eski = renderer.getRenderTarget();
+      renderer.setRenderTarget(tamPar[0]);
+      const s = renderer.compileAsync(G, camera, scene);
+      renderer.setRenderTarget(eski);
+      await s.catch(() => {});
+      isitDepo.set(ad + surum, G); // kept, or the finished shaders would be thrown away
+    }
+    isindi.add(ad);
+  })();
+  isinan.set(ad, is);
+  return is;
+}
+const isitDepo = new Map(),
+  isitGeo = new THREE.BoxGeometry(0.01, 0.01, 0.01);
+// the graphics card finishes its part of the work at the first drawing
+function turGoster(tur) {
+  const m = isitDepo.get(tur + '+v2').children[0];
+  scene.add(m);
+  cizim(tamPar);
+  scene.remove(m);
 }

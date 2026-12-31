@@ -186,11 +186,8 @@ const BICIMLER = [
   ['1', '1:1'],
   [String(16 / 9), '16:9'],
 ];
-const KALITELER = [
-  ['1080', '1080p'],
-  ['1440', '2K'],
-  ['2160', '4K'],
-];
+// 8K needs more graphics memory than phones and tablets have
+const KALITELER = [['1080', '1080p'], ['1440', '2K'], ['2160', '4K'], ...(DOKUNMATIK ? [] : [['4320', '8K']])];
 const SURELER = [
   ['0', 'Motion length'],
   ['5', '5 s'],
@@ -214,10 +211,14 @@ function cekPanel() {
   return (
     kartKutu(`<section>
       <div class="lab">Format</div>${secenek('or', BICIMLER, String(kadraj || 0))}
-      <div class="lab">Quality</div>${secenek('kal', KALITELER, String(cikti.kalite))}
     </section>
-    <section><button class="bas" data-a="foto">Save image (PNG)</button></section>
     <section>
+      <div class="lab">Image quality</div>${secenek('kalF', KALITELER, String(cikti.foto))}
+      <button class="bas" data-a="foto" style="margin-top:12px">Save image (PNG)</button>
+      <p class="not" id="fDur"></p>
+    </section>
+    <section>
+      <div class="lab">Video quality</div>${secenek('kalV', KALITELER, String(cikti.video))}
       <div class="lab">Video length</div>${secenek('sure', SURELER, String(cikti.sure))}
       <div class="lab">Frame rate</div>${secenek('fps', AKICILIK, String(cikti.fps))}
       <label class="tg" style="margin:12px 0">Orbit the camera<input
@@ -508,8 +509,12 @@ const EYLEMLER = {
     kadraj = +v || null;
     ciz();
   },
-  kal: v => {
-    cikti.kalite = +v;
+  kalF: v => {
+    cikti.foto = +v;
+    ciz();
+  },
+  kalV: v => {
+    cikti.video = +v;
     ciz();
   },
   sure: v => {
