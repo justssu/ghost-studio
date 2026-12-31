@@ -1,13 +1,43 @@
 // Background themes and the sky shader
 'use strict';
 
+// ---------- noise table: the random numbers behind clouds, lava, marble and water, worked out once ----------
+// red: value at a grid point; green, blue, alpha: the point inside each cell
+const gurTx = (() => {
+  const N = 64,
+    f = Math.fround,
+    kes = x => x - Math.floor(x),
+    h = (x, y, z) => {
+      const p = [x, y, z].map(v => f(f(kes(f(f(v * f(0.3183099)) + f(0.1)))) * 17));
+      return kes(f(f(f(p[0] * p[1]) * p[2]) * f(f(p[0] + p[1]) + p[2])));
+    },
+    d = new Uint16Array(N ** 3 * 4),
+    y16 = THREE.DataUtils.toHalfFloat;
+  for (let z = 0, o = 0; z < N; z++)
+    for (let y = 0; y < N; y++)
+      for (let x = 0; x < N; x++, o += 4) {
+        const c = [x, y, z].map(v => (v < N / 2 ? v : v - N));
+        [0, 1.3, 7.7, 13.1].forEach((k, n) => (d[o + n] = y16(h(c[0] + k, c[1] + k, c[2] + k))));
+      }
+  const t = new THREE.Data3DTexture(d, N, N, N);
+  t.format = THREE.RGBAFormat;
+  t.type = THREE.HalfFloatType;
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping;
+  t.needsUpdate = true;
+  return t;
+})();
+
 // ---------- sky ----------
 const skyFrag = `
+uniform sampler3D uGur;
 uniform float uTime; uniform vec3 uZen,uMid,uHor,uCdark,uClit,uSea; uniform float uClouds,uStars,uAurora,uSeaAmt,uPlanet,uMode; varying vec3 vDir;
 float h3(vec3 p){ p=fract(p*0.3183099+.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-float n3(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
-  return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
-             mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float n3(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return textureLod(uGur, (i + f + .5)/64., 0.).r; }
+float n3k(vec3 x){ // exact mixing, for patterns that magnify the noise strongly
+  ivec3 i=ivec3(floor(x)); vec3 f=fract(x); f=f*f*(3.-2.*f); ivec2 o=ivec2(1,0);
+  #define gG(d) texelFetch(uGur, (i + d) & 63, 0).r
+  return mix(mix(mix(gG(o.yyy),gG(o.xyy),f.x),mix(gG(o.yxy),gG(o.xxy),f.x),f.y),mix(mix(gG(o.yyx),gG(o.xyx),f.x),mix(gG(o.yxx),gG(o.xxx),f.x),f.y),f.z); }
 float fbm(vec3 p){ float v=0., a=.5; for(int i=0;i<6;i++){ v+=a*n3(p); p=p*2.02+vec3(1.7,9.2,3.1); a*=.5; } return v; }
 vec3 lin(vec3 c){ return pow(c, vec3(2.2)); }
 vec3 lava(vec3 d){
@@ -182,12 +212,13 @@ vec3 dunes(vec3 d){
 vec2 rot(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c*p.x - s*p.y, s*p.x + c*p.y); }
 vec3 pal(float t){ return .5 + .5*cos(6.2831*(t + vec3(0.,.33,.67))); }
 vec4 voro(vec3 p){ // two nearest distances, cell hash, height in the cell
-  vec3 i = floor(p), f = fract(p); float a = 9., b = 9., id = 0.;
+  vec3 i = floor(p), f = fract(p); float a = 9., b = 9., id = 0.; vec3 en = i;
   for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
     vec3 g = vec3(float(x),float(y),float(z)), c = i + g;
-    vec3 o = vec3(h3(c+1.3), h3(c+7.7), h3(c+13.1)); float l = length(g + o - f);
-    if (l < a) { b = a; a = l; id = h3(c+21.); } else if (l < b) b = l;
+    vec3 o = texelFetch(uGur, ivec3(c) & 63, 0).gba; float l = length(g + o - f);
+    if (l < a) { b = a; a = l; en = c; } else if (l < b) b = l;
   }
+  id = h3(en+21.);
   return vec4(a, b, id, 0.);
 }
 vec3 blackhole(vec3 d){
@@ -209,9 +240,9 @@ vec3 blackhole(vec3 d){
 }
 vec3 chrome(vec3 d){
   float t = uTime*.06; vec3 p = d*1.7;
-  p += 1.5*(vec3(n3(p+t), n3(p+vec3(5.2,t,1.3)), n3(p+vec3(9.1,2.7,-t)))-.5);
-  p += 1.1*(vec3(n3(p*1.6+3.), n3(p*1.6+vec3(7.,-t,2.)), n3(p*1.6+vec3(1.,8.,t)))-.5);
-  float m = n3(p*1.15), v = .5 + .5*sin(m*30.), w = .5 + .5*sin(m*30. + 1.1);
+  p += 1.5*(vec3(n3k(p+t), n3k(p+vec3(5.2,t,1.3)), n3k(p+vec3(9.1,2.7,-t)))-.5);
+  p += 1.1*(vec3(n3k(p*1.6+3.), n3k(p*1.6+vec3(7.,-t,2.)), n3k(p*1.6+vec3(1.,8.,t)))-.5);
+  float m = n3k(p*1.15), v = .5 + .5*sin(m*30.), w = .5 + .5*sin(m*30. + 1.1);
   vec3 c = mix(vec3(.015,.02,.045), vec3(.60,.66,.78), smoothstep(.12,.62,v));
   c = mix(c, vec3(1.), smoothstep(.80,.97,v));
   return mix(c, pal(m*2.2 + .55), .26*w*(1.-v) + .05);
@@ -318,15 +349,18 @@ void main(){
   vec3 sky = mix(hor, mid, smoothstep(.0,.22,y)); sky = mix(sky, zen, smoothstep(.18,.85,y));
   // puffy clouds above, denser toward the horizon
   vec3 q = d*vec3(2.3,5.0,2.3) + vec3(t,0.,t*.5);
-  float c = fbm(q), c2 = fbm(q + vec3(0.,.22,0.));
+  float c = 0., c2 = 0.;
+  if (y > -.02 && uClouds > 0.) { c = fbm(q); c2 = fbm(q + vec3(0.,.22,0.)); }
   float low = 1. - smoothstep(.0,.55,y);
   float cov = mix(.64,.40,low);
   float m = smoothstep(cov, cov+.2, c) * smoothstep(-.02,.06,y) * uClouds;
   vec3 sp = d*160.; float sh = h3(floor(sp));
   sky += uStars * step(.965, sh) * smoothstep(.22,.0,length(fract(sp)-.5)) * smoothstep(.0,.25,y) * (.6+.4*sin(uTime*2.+sh*60.));
+  if (uAurora > 0. && y > 0.) {
   float af = fbm(vec3(d.x*1.6, uTime*.03, d.z*1.6));
   float cur = exp(-pow((y - .28 - af*.22)*7.,2.)) * smoothstep(.0,.1,y) * (.5+.8*fbm(vec3(d.xz*9., uTime*.05)));
   sky += uAurora * cur * mix(vec3(.2,1.,.65), vec3(1.,.35,.8), smoothstep(.2,.55,y+af*.2)) * .8;
+  }
   float lit = clamp(.62 + (c-c2)*3.2, 0., 1.);
   vec3 cloud = mix(uCdark, uClit, lit);
   cloud = mix(cloud, hor, low*.3);
@@ -365,7 +399,8 @@ void main(){
   // cloud sea below with ocean blue in the gaps
   float ny = max(-y, .015);
   vec2 p = d.xz/ny*.55 + vec2(t*6., t*3.);
-  float s = fbm(vec3(p*.9, 1.3)), s2 = fbm(vec3(p*.9 + vec2(.06,.06), 1.3));
+  float s = 0., s2 = 0.;
+  if (y < .02 && uSeaAmt > 0.) { s = fbm(vec3(p*.9, 1.3)); s2 = fbm(vec3(p*.9 + vec2(.06,.06), 1.3)); }
   float gap = smoothstep(.33,.43,s);
   float slit = clamp(.6 + (s - s2)*3.5, 0., 1.);
   vec3 sea = mix(uSea, mix(uCdark, uClit, slit), gap*uClouds);
@@ -801,6 +836,7 @@ const THEMES = {
 }
 const skyMat = new THREE.ShaderMaterial({
   uniforms: {
+    uGur: { value: gurTx },
     uTime: { value: 0 },
     uZen: { value: new THREE.Vector3() },
     uMid: { value: new THREE.Vector3() },

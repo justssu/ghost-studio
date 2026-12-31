@@ -17,7 +17,7 @@ const aynaKup = () =>
   });
 const aynaOrtak = aynaKup();
 const AKAN = new Set(['water', 'water2', 'ripples', 'mercury']); // textures that flow by themselves
-const glassShared = { uAydin: { value: 0 }, uZaman: skyMat.uniforms.uTime, uSis: sis.renk, uSisG: sis.guc };
+const glassShared = { uGur: { value: gurTx }, uAydin: { value: 0 }, uZaman: skyMat.uniforms.uTime, uSis: sis.renk, uSisG: sis.guc };
 function applyParams(m, p) {
   const g = m.userData.g;
   if (!g) return; // image layer
@@ -103,25 +103,24 @@ varying float vKapali; varying vec3 vObj;
 uniform float uAydin, uZaman, uHayalet, uGlass, uYanar, uYogun, uIor, uThick, uDisp, uRough, uGecis, uFilm, uParE,
   uStudyo, uIsikD, uDonus, uAynaG, uKontrast, uKenar, uDokuG, uDokuB;
 uniform int uRig, uDoku;
-uniform vec3 uRenk, uRenk2, uAkis, uSis; uniform float uSisG; uniform samplerCube uAyna;
+uniform vec3 uRenk, uRenk2, uAkis, uSis; uniform float uSisG; uniform samplerCube uAyna; uniform sampler3D uGur;
 
 float gHash(vec3 p){ p = fract(p*.3183099 + .1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-float gNoise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f);
-  return mix(mix(mix(gHash(i),gHash(i+vec3(1,0,0)),f.x),mix(gHash(i+vec3(0,1,0)),gHash(i+vec3(1,1,0)),f.x),f.y),
-             mix(mix(gHash(i+vec3(0,0,1)),gHash(i+vec3(1,0,1)),f.x),mix(gHash(i+vec3(0,1,1)),gHash(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float gNoise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return textureLod(uGur, (i + f + .5)/64., 0.).r; }
+vec3 gRast(vec3 c){ return texelFetch(uGur, ivec3(c) & 63, 0).gba; }
 float gFbm(vec3 p){ return gNoise(p)*.55 + gNoise(p*2.1+3.7)*.28 + gNoise(p*4.3+9.1)*.17; }
 vec2 gHucre(vec3 p){ // nearest and second nearest cell point
   vec3 i = floor(p), f = fract(p); vec2 r = vec2(9.);
   for (int x=-1;x<=1;x++) for (int y=-1;y<=1;y++) for (int z=-1;z<=1;z++) {
     vec3 g = vec3(float(x),float(y),float(z)), c = i + g;
-    float l = length(g + vec3(gHash(c+1.3), gHash(c+7.7), gHash(c+13.1)) - f);
+    float l = length(g + gRast(c) - f);
     if (l < r.x) r = vec2(l, r.x); else if (l < r.y) r.y = l;
   }
   return r;
 }
 float gYakin(vec3 p){ // distance to the nearest cell point, exact below 0.5 and far cheaper than gHucre
   vec3 i = floor(p - .5); float r = 9.;
-  for (int n=0;n<8;n++) { vec3 c = i + vec3(float(n&1), float((n>>1)&1), float(n>>2)); r = min(r, length(c + vec3(gHash(c+1.3), gHash(c+7.7), gHash(c+13.1)) - p)); }
+  for (int n=0;n<8;n++) { vec3 c = i + vec3(float(n&1), float((n>>1)&1), float(n>>2)); r = min(r, length(c + gRast(c) - p)); }
   return r;
 }
 // light panel seen in direction d: n is where it hangs, b its half size, s how soft its edge is
@@ -208,7 +207,7 @@ vec3 gDoku(vec3 p){
   if (uDoku == 6) return vec3(sin(p.y*130. + 5.*gNoise(p*12.) + uZaman*uAkis.z*4.)*.0022, 0., 60.);
   if (uDoku == 11) { // crumpled foil: every patch is a small flat plane leaning its own way
     vec3 q = p*vec3(19.,13.,19.), i = floor(q - .5), k = vec3(0.); float r = 9.;
-    for (int n=0;n<8;n++) { vec3 c = i + vec3(float(n&1), float((n>>1)&1), float(n>>2)), h = vec3(gHash(c+1.3), gHash(c+7.7), gHash(c+13.1));
+    for (int n=0;n<8;n++) { vec3 c = i + vec3(float(n&1), float((n>>1)&1), float(n>>2)), h = gRast(c);
       vec3 f = q - c - h; float l = dot(f, f); if (l < r) { r = l; k = vec3(dot(f, h.zxy - .5), 0., 0.); } }
     return vec3(k.x*.046, 0., 20.);
   }
@@ -256,7 +255,7 @@ const YUZEY_GLSL = `
     float a = dot(dx, dx), b = dot(dx, dy), e = dot(dy, dy), det = a*e - b*b, u = dot(f, dx), v = dot(f, dy);
     vec2 k = det > 1e-9 ? clamp(vec2(e*u - b*v, a*v - b*u)/det, -60., 60.) : vec2(0.);
     vec3 duz = normal - k.x*dFdx(normal) - k.y*dFdy(normal);
-    duz += (vec3(gHash(c+1.3), gHash(c+7.7), gHash(c+13.1)) - .5)*uDokuG*.95;
+    duz += (gRast(floor(q)) - .5)*uDokuG*.95;
     float ince = 1. - smoothstep(.25, .8, length(fwidth(q)));
     if (dot(duz, duz) > 1e-6) normal = normalize(mix(normal, normalize(duz), ince));
     vec3 an = abs(f); float kn = max(an.x, max(an.y, an.z)), y2 = an.x + an.y + an.z - kn - min(an.x, min(an.y, an.z));
