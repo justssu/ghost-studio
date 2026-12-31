@@ -104,17 +104,25 @@ function renkAc(gir) {
   rP.hidden = false;
   rListe();
   rCiz();
+  rYer();
+}
+function rYer() {
+  // beside the panel and inside the window, also after the saved colors grow
+  if (rP.hidden || !rGir) return;
   if (SAYFA.matches) {
-    rP.style.left = rP.style.top = '';
+    rP.style.left = rP.style.top = rP.style.maxHeight = '';
     return;
   }
   const z = parseFloat(getComputedStyle(rP).zoom) || 1,
-    r = gir.getBoundingClientRect(),
-    b = rP.getBoundingClientRect(),
+    r = rGir.getBoundingClientRect(),
     p = $('panel').getBoundingClientRect();
+  rP.style.maxHeight = (innerHeight - 16) / z + 'px';
+  const b = rP.getBoundingClientRect();
   rP.style.left = Math.max(8, Math.min(Math.max(p.right, r.right) + 8, innerWidth - b.width - 8)) / z + 'px';
   rP.style.top = Math.max(8, Math.min(r.top - 60, innerHeight - b.height - 8)) / z + 'px';
 }
+new ResizeObserver(rYer).observe(rP);
+addEventListener('resize', rYer);
 function renkKapat() {
   rP.hidden = true;
   rGir = null;

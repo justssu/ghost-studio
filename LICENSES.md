@@ -2,7 +2,7 @@
 
 ## Skeleton model
 "Skeleton" by Diego Luján García ([sketchfab.com/diegoluga](https://sketchfab.com/diegoluga)), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-The model was modified: split into bones, given joints, compressed, and shading data was computed from it (`data/skeleton.js`, `data/shading.js`).
+The model was modified: split into bones, given joints, compressed, and shading data was computed from it (`data/skeleton.js`, `data/shading.js`). Lighter versions for small views were made with [meshoptimizer](https://github.com/zeux/meshoptimizer), MIT (`data/detail.js`).
 
 ## Motion recordings (`data/motions.js`)
 - CMU Graphics Lab Motion Capture Database, [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu). The database was created with funding from NSF EIA-0196217.

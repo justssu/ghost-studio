@@ -48,7 +48,7 @@ const TEMEL = {
   akis: 0, // liquid reflections
   akisB: 0.5,
   hiz: 0,
-  donus: 0, // the studio lights travel around the ghost
+  donus: 0.1, // the studio lights travel around the ghost
   ayna: 0, // true mirror: background, pictures, drawings and the other ghost
   damla: 0, // falling drops
   gecis: 0, // how much of the second color shows
