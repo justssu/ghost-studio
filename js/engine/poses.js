@@ -1117,7 +1117,7 @@
     ]) {
       M.parmak(P, S, o.e || 'tut');
       P['kiv' + S] = M.kivOf(o.e || 'tut');
-      M.dokun(P, S, V.mad(pt, n, -k * 0.012), V.mul(n, -k), F, null, 0);
+      M.dokun(P, S, V.mad(pt, n, -k * (o.g ?? 0.012)), V.mul(n, -k), F, null, 0);
     }
   }
   function kurIkili(o, zaman) {
