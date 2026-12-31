@@ -13,7 +13,7 @@ function resize() {
   renderer.setSize(W, H);
   parBoy(tamPar.slice(0, 1), W * DPR, H * DPR);
   bloom.setSize(W * DPR, H * DPR);
-  floor.getRenderTarget().setSize(Math.round(W * DPR * 0.75), Math.round(H * DPR * 0.75));
+  tempoBoy();
   uyan();
 }
 
@@ -26,7 +26,12 @@ const uyan = (ms = 700) => {
 for (const o of ['pointerdown', 'pointerup', 'pointercancel', 'wheel', 'keydown', 'keyup', 'input', 'change', 'click', 'drop', 'focus'])
   addEventListener(
     o,
-    () => {
+    e => {
+      // touching the panel or scrolling it changes nothing in the scene
+      if (/^(pointer|wheel)/.test(o) && !e.target.closest?.('#c, #axes')) {
+        if (o !== 'pointerdown') basili = false;
+        return;
+      }
       if (o === 'pointerdown') basili = true;
       if (o === 'pointerup' || o === 'pointercancel') basili = false;
       uyan();
@@ -41,6 +46,7 @@ let sahneIz = '',
 function canlilik(t) {
   if (
     basili ||
+    stroke ||
     performance.now() < uyanik ||
     hayalet?.canli(t) ||
     state.physics ||
@@ -55,7 +61,9 @@ function canlilik(t) {
   }
   for (const L of glowLights)
     if (Math.abs(L.intensity - (L.userData.obj ? L.userData.isik || 0 : 0)) > 0.02) return true;
-  const iz = [tc.axis, scene.environment?.uuid, scene.background?.uuid, art.children.length].join();
+  const iz = [tc.axis, scene.environment?.uuid, scene.background?.uuid, art.children.length]
+    .concat(art.children.map(g => g.children[0]?.material?.userData.surum)) // changed looks
+    .join();
   if (iz !== sahneIz) {
     sahneIz = iz;
     return true;
@@ -113,16 +121,22 @@ function updateGlowLights() {
     }
   }
 }
-let first = true;
-const ENV_ARA = 0.06; // moving backgrounds: reflections follow in small steps, large ones show as a jump
+let first = true,
+  kirliKare = true; // something changed since the last drawing
+const ENV_ARA = DOKUNMATIK ? 0.1 : 0.06; // moving backgrounds: reflections follow in small steps, large ones show as a jump
 function kare(t, disa) {
   // one frame; during export the time comes from outside
   skyMat.uniforms.uTime.value = t;
-  if (curTheme && curTheme.animEnv && !panoTex && t - envT > (disa ? 0 : ENV_ARA)) {
+  isikAdim(t - (renderer._lastT ?? t), disa);
+  // while the graphics card is still busy with the last frame, nothing new is sent to it
+  const an = performance.now(),
+    // the finger scrolls a list: the browser gets most of the graphics card
+    dolu = !disa && (!!tempo.bekler || (DOKUNMATIK && an - sonKayma < 200 && an - sonCizim < 48));
+  if (!dolu && curTheme && curTheme.animEnv && !panoTex && t - envT > (disa ? 0 : ENV_ARA)) {
     envT = t;
     regenEnv();
   }
-  if (video && media && (disa || !video.paused) && t - videoT > (disa ? 0 : 0.1)) {
+  if (!dolu && video && media && (disa || !video.paused) && t - videoT > (disa ? 0 : 0.1)) {
     videoT = t;
     mediaEnv();
   }
@@ -155,15 +169,25 @@ function kare(t, disa) {
   }
   if (uiOff) tc.getHelper().visible = false;
   if (disa) return hayalet?.aynaYenile(t, true); // export draws the frame itself
-  const an = performance.now();
-  // a still scene is refreshed once a second to be safe
-  if (canlilik(t) || an - sonCizim > 1000) {
-    detaySec();
-    hayalet?.aynaYenile(t);
-    cizim(tamPar);
-    sonCizim = an;
+  if (canlilik(t)) kirliKare = true;
+  hayalet?.isaret(kirliKare && !dolu);
+  if (!dolu) {
+    if (kirliKare) {
+      kirliKare = false;
+      inceSifir();
+      hayalet?.aynaYenile(t);
+      ekranCiz(true);
+      hayalet?.cizildi(t);
+      sonCizim = an;
+      olcBasla(true);
+    } else if (DOKUNMATIK && !parmak && an - sonKayma > 300 && an - sonCizim > 80 && ince < INCE_N) {
+      // everything rests: the picture is finished at full resolution
+      if (!ince) hayalet?.aynaYenile(t, true);
+      inceAdim();
+      olcBasla(false);
+    } else if (!DOKUNMATIK && an - sonCizim > 1000) kirliKare = true; // refreshed once a second to be safe
   }
-  if (!first && thumbQ.length) nextThumb();
+  if (!first && thumbQ.length && !tempo.bekler) nextThumb();
   if (first) first = false;
 }
 resize();

@@ -174,25 +174,28 @@ function aydinBak(t) {
         aydin = sinirla((s / AYDIN_N.length - 0.22) / 0.4, 0, 1);
       }
     }
-  } else if (aydinKal && t - aydinT > 0.4) {
-    aydinT = t;
-    aydinKal--;
-    const w = gl.drawingBufferWidth,
-      h = gl.drawingBufferHeight;
-    renderer.setRenderTarget(null);
-    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, aydinB);
-    AYDIN_N.forEach(([x, y], i) =>
-      gl.readPixels((x * w) | 0, (y * h) | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, i * 4),
-    );
-    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-    aydinF = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-    gl.flush();
   }
   const u = glassShared.uAydin;
   u.value += (aydin - u.value) * 0.12;
 }
+// reads the edges of the picture that was drawn just now
+function aydinOku(t) {
+  if (aydinF || !aydinKal || t - aydinT <= 0.4) return;
+  aydinT = t;
+  aydinKal--;
+  const w = gl.drawingBufferWidth,
+    h = gl.drawingBufferHeight;
+  renderer.setRenderTarget(null);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, aydinB);
+  AYDIN_N.forEach(([x, y], i) =>
+    gl.readPixels((x * w) | 0, (y * h) | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, i * 4),
+  );
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  aydinF = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  gl.flush();
+}
 // flowing looks and turning lights never rest
-const akiyor = p => p.donus > 0 || (p.hiz > 0 && (p.akis > 0 || AKAN.has(p.doku)));
+const akiyor = p => (p.donus > 0 && isikHiz > 0) || (p.hiz > 0 && (p.akis > 0 || AKAN.has(p.doku)));
 const canli = () =>
   !!(
     tut?.basla ||

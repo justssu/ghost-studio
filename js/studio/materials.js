@@ -4,6 +4,7 @@
 let params = { ...PRESETS.Liquid };
 const WHITE = new THREE.Color(1, 1, 1);
 const lookResim = new Map(); // look name: rendered preview
+for (const k in PRESETS) if (resimYolu('looks', k)) lookResim.set(k, resimYolu('looks', k));
 const lookCss = p =>
   'background:' + (lookResim.has(p.name) ? `url(${lookResim.get(p.name)}) center/cover` : p.color);
 
@@ -17,7 +18,7 @@ const aynaKup = () =>
   });
 const aynaOrtak = aynaKup();
 const AKAN = new Set(['water', 'water2', 'ripples', 'mercury']); // textures that flow by themselves
-const glassShared = { uGur: { value: gurTx }, uAydin: { value: 0 }, uZaman: skyMat.uniforms.uTime, uSis: sis.renk, uSisG: sis.guc };
+const glassShared = { uGur: { value: gurTx }, uAydin: { value: 0 }, uZaman: skyMat.uniforms.uTime, uIsikZ: isikZaman, uSis: sis.renk, uSisG: sis.guc };
 function applyParams(m, p) {
   const g = m.userData.g;
   if (!g) return; // image layer
@@ -100,7 +101,7 @@ vec4 suYuzey(vec3 p, float t, float ince){
 `;
 const ISIK_GLSL = `
 varying float vKapali; varying vec3 vObj;
-uniform float uAydin, uZaman, uHayalet, uGlass, uYanar, uYogun, uIor, uThick, uDisp, uRough, uGecis, uFilm, uParE,
+uniform float uAydin, uZaman, uIsikZ, uHayalet, uGlass, uYanar, uYogun, uIor, uThick, uDisp, uRough, uGecis, uFilm, uParE,
   uStudyo, uIsikD, uDonus, uAynaG, uKontrast, uKenar, uDokuG, uDokuB;
 uniform int uRig, uDoku;
 uniform vec3 uRenk, uRenk2, uAkis, uSis; uniform float uSisG; uniform samplerCube uAyna; uniform sampler3D uGur;
@@ -183,7 +184,7 @@ vec3 gAkit(vec3 d){ // view direction to world direction, with the liquid flow
   return normalize(d);
 }
 vec3 gYon(vec3 d){ // the same, turned with the studio lights
-  d = gAkit(d); float a = uIsikD + uDonus*uZaman, c = cos(a), s = sin(a);
+  d = gAkit(d); float a = uIsikD + uDonus*uIsikZ, c = cos(a), s = sin(a);
   return vec3(c*d.x - s*d.z, d.y, s*d.x + c*d.z);
 }
 vec3 gAyna(vec3 r, float s){ // what a polished mirror sees in this direction
@@ -191,7 +192,7 @@ vec3 gAyna(vec3 r, float s){ // what a polished mirror sees in this direction
   vec3 c = textureCube(uAyna, d, uRough*7. - .4).rgb; c /= 1. + .1*max(c.r, max(c.g, c.b));
   c *= mix(.62, 1.22, smoothstep(.04, .7, dot(c, vec3(.3, .59, .11))));
   // chrome in a bright room needs something dark to reflect: black flags, as in a photo studio
-  float az = atan(d.x, d.z) + uDonus*uZaman, h = d.y + .1*sin(az*2.) + .04*sin(az*5.);
+  float az = atan(d.x, d.z) + uDonus*uIsikZ, h = d.y + .1*sin(az*2.) + .04*sin(az*5.);
   float e = .03 + s*.8, bay = smoothstep(-e, e, abs(h + .12) - .17)*smoothstep(-e, e, abs(fract(az*.4775 + .2) - .5) - .13);
   bay *= mix(.45, 1., smoothstep(-.9, -.1, h)); // the floor of the room is darker than its walls
   return c*mix(1., .02 + .9*bay, uAydin);
@@ -433,7 +434,8 @@ function turIsit(tur, geo) {
   const is = (async () => {
     // Chrome runs a shader it has just built up to four times slower than the same shader taken from its cache.
     // So each one is built twice, and everything on screen uses the second copy.
-    for (const surum of ['v1', 'v2']) {
+    // On phones and tablets building takes far longer than drawing, so there it happens once.
+    for (const surum of DOKUNMATIK ? ['v2'] : ['v1', 'v2']) {
       const G = new THREE.Group();
       for (const yan of tur === 'cam' ? [null, THREE.BackSide] : [null]) {
         const m = makeMaterial({ ...PRESETS[TUR[tur]] }, !!geo);

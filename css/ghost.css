@@ -384,8 +384,11 @@ button.look em {
 #rgbSl .row {
   grid-template-columns: 96px minmax(0, 1fr) 36px;
 }
-#ctrlCard #selMatFly #swatches .lizg {
-  max-height: 420px;
-  overflow-y: auto;
-  scrollbar-width: none;
+/* with a mouse the looks scroll in their own box; under a finger a box inside the panel would catch every swipe */
+@media not all and (any-pointer: coarse) {
+  #ctrlCard #selMatFly #swatches .lizg {
+    max-height: 420px;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
 }

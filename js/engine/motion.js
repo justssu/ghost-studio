@@ -6,9 +6,7 @@
     if (hazir) return hazir;
     const M = root.Motor,
       m = root.HAREKET_META,
-      s = atob(root.HAREKET_B64),
-      b = new Uint8Array(s.length);
-    for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+      b = root.MESH3.bayt(root.HAREKET_B64);
     const u = new Uint8Array(
         await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),
       ),

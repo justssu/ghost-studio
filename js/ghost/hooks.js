@@ -15,6 +15,13 @@ hayalet = {
   mesgul: () => cikti.is,
   canli,
   aynaYenile,
+  cizildi: aydinOku,
+  isaret(yeni) {
+    // the markers are drawn together with the scene, or when the mouse has moved
+    if (!yeni && !fareYeni) return;
+    fareYeni = false;
+    isaretler();
+  },
   sakla: () => hazir && sakla(),
   yenidenKur() {
     aydinBuf();
@@ -89,7 +96,6 @@ hayalet = {
     damlat(dt);
     if (disa) return;
     aydinBak(t);
-    isaretler();
     kIsle();
     lookIsle();
     yansiBak(t);
@@ -123,8 +129,11 @@ hayalet = {
     } catch {
       /* first launch */
     }
-    // every ghost shader is built and drawn once behind the loading cover: no freeze later
+    // every ghost shader is built and drawn once behind the loading cover: no freeze later.
+    // Phones only wait for the looks in this scene; the others follow in the background
+    const gerek = new Set((D?.hayalet?.length ? D.hayalet.map(h => tamamla({ ...h.params })) : [PRESETS.Chrome]).map(turu));
     for (const t in TUR) {
+      if (DOKUNMATIK && !gerek.has(t)) continue;
       await turIsit(t, iskeletGeo);
       turGoster(t);
       await new Promise(r => setTimeout(r));
@@ -145,7 +154,10 @@ hayalet = {
     select(secili());
     ciz();
     hazir = true;
+    if (DOKUNMATIK) sonucGeri();
     (async () => {
+      if (DOKUNMATIK) await bekle(1500); // the first touches come first
+      for (const t in TUR) await turIsit(t, iskeletGeo);
       for (const t in TUR) await turIsit(t); // drawings and shapes
     })();
   },

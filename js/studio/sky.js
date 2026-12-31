@@ -834,6 +834,7 @@ const THEMES = {
     },
   });
 }
+for (const k in THEMES) if (resimYolu('backgrounds', k)) THEMES[k].css = `url(${resimYolu('backgrounds', k)}) center/cover`;
 const skyMat = new THREE.ShaderMaterial({
   uniforms: {
     uGur: { value: gurTx },

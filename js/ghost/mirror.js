@@ -49,6 +49,7 @@ function esBak(g) {
   return e;
 }
 const aynaSil = g => {
+  aynaIz.delete(g);
   aynalar.get(g)?.dispose();
   aynalar.delete(g);
   const e = esler.get(g);
@@ -89,6 +90,18 @@ function aynaCiz(kup, c, haric) {
   yG.position.copy(yer);
 }
 let aynaSira = 0;
+const aynaIz = new Map(); // ghost: what its surroundings looked like at the last drawing
+function aynaImza(g, c) {
+  // everything a mirror can see; the same text means the same picture
+  const k = DOKUNMATIK ? 2 : 3;
+  return [temaAdi(), media?.src.src, media?.wrap, yImza, $('bgTop').value, $('bgBot').value, c.x.toFixed(k), c.y.toFixed(k), c.z.toFixed(k)]
+    .concat(
+      hepsi()
+        .filter(x => x !== g && x.visible)
+        .map(x => [x.id, x.userData.H.mesh.material.userData.surum, x.userData.W.p.map(p => p.map(n => n.toFixed(2))), x.matrixWorld.elements.map(n => n.toFixed(2))]),
+    )
+    .join();
+}
 function aynaYenile(t, hepsini) {
   for (const g of [...aynalar.keys(), ...esler.keys()]) if (g.parent !== art) aynaSil(g);
   const L = hepsi().filter(g => g.visible && g.userData.params.ayna > 0 && g.userData.params.metalness > 0.35);
@@ -105,10 +118,15 @@ function aynaYenile(t, hepsini) {
   L.forEach((g, i) => {
     const yeni = !aynalar.has(g);
     if (yeni) aynalar.set(g, aynaKup());
-    // one ghost per frame; with two mirrors they take turns
+    // one ghost per frame; with two mirrors they take turns, and phones draw every third frame
     if (!yeni && !hepsini && i !== aynaSira % L.length) return;
-    const c = V3(g.userData.W.p[Motor.ix('spine1')]).applyMatrix4(g.matrixWorld);
+    if (!yeni && !hepsini && DOKUNMATIK && aynaSira % 3 !== i % 3) return;
     g.updateMatrixWorld(true);
+    const c = V3(g.userData.W.p[Motor.ix('spine1')]).applyMatrix4(g.matrixWorld),
+      canliArka = (curTheme?.animEnv && !media) || (video && media),
+      iz = aynaImza(g, c);
+    if (!yeni && !canliArka && aynaIz.get(g) === iz) return; // nothing around it has changed
+    aynaIz.set(g, iz);
     aynaCiz(aynalar.get(g), c, g);
     g.userData.H.mesh.material.userData.g.uAyna.value = aynalar.get(g).texture;
   });

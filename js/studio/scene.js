@@ -3,13 +3,15 @@
 
 const $ = id => document.getElementById(id);
 const canvas = $('c');
+// small pictures made ahead of time, so the graphics card does not have to draw hundreds of them
+const resimAd = ad => ad.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-'),
+  resimYolu = (tur, ad) => (window.ONIZLEME?.[tur].includes(resimAd(ad)) ? `img/${tur}/${resimAd(ad)}.webp` : '');
 
 // ---------- renderer and scene ----------
 const renderer = new THREE.WebGLRenderer({
   canvas,
   antialias: false, // the scene is smoothed in its own buffers; doing it twice only costs memory and speed
   depth: false,
-  preserveDrawingBuffer: true,
   powerPreference: 'high-performance',
 });
 const DOKUNMATIK = matchMedia('(any-pointer: coarse)').matches;
@@ -19,6 +21,7 @@ const pikselOrani = () => Math.min(Math.max(devicePixelRatio || 1, 1), Math.max(
 let DPR = pikselOrani();
 // where the scene sits on screen: center (x, y), scale s, and the free area (w, h) beside the panel
 const gorus = { x: innerWidth / 2, y: innerHeight / 2, s: 1, w: innerWidth, h: innerHeight };
+renderer.debug.checkShaderErrors = false; // asking for errors stops the page until a shader is finished
 renderer.setPixelRatio(DPR);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.NeutralToneMapping;

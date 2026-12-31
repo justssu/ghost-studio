@@ -9,3 +9,40 @@
   pointer-events: none;
   transition: opacity 0.6s;
 }
+
+/* A finished image or video, waiting to be saved */
+#sonuc {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: calc(12px + var(--gt)) 12px calc(12px + var(--gb));
+  background: rgba(0, 0, 0, 0.7);
+}
+#sonuc > .g {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100%, 380px);
+  max-height: 100%;
+  padding: 16px;
+}
+#sonuc :is(img, video) {
+  min-height: 0;
+  flex: 0 1 auto;
+  max-height: 60dvh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #000;
+  -webkit-touch-callout: default;
+}
+#sonuc .not {
+  margin: 0;
+}
+#sonuc .bas {
+  flex: none;
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}

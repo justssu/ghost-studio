@@ -26,6 +26,7 @@ const gecMat = (uniforms, frag, ek = {}) =>
 // ---------- glow: the bright parts shrink step by step and are added back while growing again ----------
 // share of each step; together they match the wide and narrow glow of the first version
 const PARLA_PAY = [0, 0.5, 0.25, 0.4, 0.55, 0.35, 0.6, 0.45];
+const parlaKur = () => PARLA_PAY.map(() => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }));
 const bloom = {
   enabled: true,
   needsSwap: false,
@@ -33,7 +34,7 @@ const bloom = {
   renderToScreen: false,
   strength: curTheme?.bloom ?? 0.28,
   threshold: 0.88,
-  L: PARLA_PAY.map(() => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false })),
+  L: parlaKur(),
   setSize(w, h) {
     this.L.forEach((t, i) => t.setSize(Math.max(1, Math.round(w / 2 ** (i + 1))), Math.max(1, Math.round(h / 2 ** (i + 1)))));
   },

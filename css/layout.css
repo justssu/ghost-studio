@@ -76,6 +76,9 @@ input[type="range"] {
 #ctrlCard #selMatFly {
   width: auto;
   max-height: none;
+  /* part of the panel here, not a popup: as a scroll box of its own it would swallow every swipe */
+  overflow: visible;
+  overscroll-behavior: auto;
 }
 #keysClose {
   position: sticky;

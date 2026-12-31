@@ -59,6 +59,13 @@ function kucuk(P, P2, yaw = 0.55) {
 const kDepo = new Map(),
   kSira = [];
 let onizle = null;
+// a card's picture: a ready file if there is one (tools/previews.cjs makes them), otherwise it is drawn here
+const kResim = (id, ad) => {
+  const d = id[0] === 'b' ? '' : resimYolu('poses', ad);
+  return d
+    ? `<img data-k="${esc(id)}" src="${d}" width="${kW}" height="${kH}" alt="" loading="lazy" decoding="async">`
+    : `<i data-k="${esc(id)}"></i>`;
+};
 const kIste = () => {
   kSira.length = 0;
   document.querySelectorAll('.kart i[data-k]').forEach(i => kSira.push(i));

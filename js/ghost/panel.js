@@ -52,7 +52,7 @@ function izgara() {
       L.map(
         p =>
           `<button class="kart" data-a="poz" data-v="${p.id}" title="${esc(p.ad)}">` +
-          `<i data-k="${p.id}"></i><span>${esc(p.ad)}</span>${p.g === 'Mine' ? `<em data-a="pozsil" data-v="${p.id}" title="Delete">×</em>` : ''}</button>`,
+          `${kResim(p.id, p.id[0] + '-' + p.ad)}<span>${esc(p.ad)}</span>${p.g === 'Mine' ? `<em data-a="pozsil" data-v="${p.id}" title="Delete">×</em>` : ''}</button>`,
       ).join('') || '<p class="not" style="grid-column:1/-1">No poses here.</p>'
     );
   }
@@ -62,7 +62,7 @@ function izgara() {
     .map(
       c =>
         `<button class="kart${kl === c.id ? ' on' : ''}" data-a="klip" data-v="${esc(c.id)}" title="${esc(c.ad)}">` +
-        `<i data-k="h:${esc(c.id)}"></i><span>${esc(c.ad)}</span></button>`,
+        `${kResim('h:' + c.id, 'h-' + c.id)}<span>${esc(c.ad)}</span></button>`,
     )
     .join('');
 }
@@ -555,7 +555,11 @@ function git(s) {
   ciz();
   $('panel').scrollTop = 0;
 }
+const onizleBirak = () => {
+  if (onizle?.el.isConnected) onizle.el.src = onizle.ilk;
+};
 kart.addEventListener('pointerover', e => {
+  if (e.pointerType === 'touch') return; // a scrolling finger is not a hover
   const b = e.target.closest('.kart[data-a=klip]');
   if (!b) {
     onizle = null;
@@ -563,12 +567,12 @@ kart.addEventListener('pointerover', e => {
   }
   const im = b.querySelector('img');
   if (im && onizle?.el !== im) {
-    if (onizle?.el.isConnected) onizle.el.src = kDepo.get(onizle.el.dataset.k);
-    onizle = { el: im, c: hareketler.bul(b.dataset.v), t: 0 };
+    onizleBirak();
+    onizle = { el: im, ilk: im.src, c: hareketler.bul(b.dataset.v), t: 0 };
   }
 });
 kart.addEventListener('pointerleave', () => {
-  if (onizle?.el.isConnected) onizle.el.src = kDepo.get(onizle.el.dataset.k);
+  onizleBirak();
   onizle = null;
 });
 let kayOnce = null;

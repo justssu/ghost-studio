@@ -7,9 +7,75 @@ const indir = (b, ad) => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(b);
   a.download = ad;
+  document.body.append(a); // some phone browsers ignore a link that is not in the page
   a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 600000);
 };
+// Phones only save a file right after a touch, and a rendering takes longer than that. So the finished file
+// waits in a window until it is really saved; it is also kept in the browser in case the page is closed
+let sonucKapat = null;
+function sonuc(b, ad, sakli) {
+  sonucKapat?.();
+  const f = new File([b], ad, { type: b.type }),
+    u = URL.createObjectURL(b),
+    gorsel = b.type.startsWith('image'),
+    paylas = !!navigator.canShare?.({ files: [f] }),
+    k = document.createElement('div');
+  k.id = 'sonuc';
+  k.setAttribute('role', 'dialog');
+  k.setAttribute('aria-label', 'Your file is ready');
+  k.innerHTML =
+    `<div class="g"><b>${gorsel ? 'Your image is ready' : 'Your video is ready'}</b>` +
+    (gorsel ? `<img src="${u}" alt="">` : `<video src="${u}" controls loop muted playsinline autoplay></video>`) +
+    `<p class="not">${(b.size / 1e6).toFixed(1)} MB. ${gorsel ? 'You can also hold the picture to save it.' : ''}</p>` +
+    (paylas ? '<button class="bas" data-s="paylas">Save to phone / share</button>' : '') +
+    `<a class="bas${paylas ? ' iki' : ''}" href="${u}" download="${esc(ad)}">Download</a>` +
+    '<button class="bas iki" data-s="kapat">Close</button></div>';
+  document.body.append(k);
+  if (!sakli) dbIs('readwrite', s => s.put({ b, ad }, 'sonuc')).catch(() => {});
+  sonucKapat = () => {
+    k.remove();
+    sonucKapat = null;
+    dbIs('readwrite', s => s.delete('sonuc')).catch(() => {});
+    setTimeout(() => URL.revokeObjectURL(u), 600000); // a download may still be reading it
+  };
+  k.addEventListener('click', async e => {
+    const s = e.target.closest('[data-s]')?.dataset.s;
+    if (s === 'kapat') sonucKapat?.();
+    if (s === 'paylas')
+      try {
+        await navigator.share({ files: [f] });
+      } catch (h) {
+        if (h.name !== 'AbortError') toast('Sharing did not work here. Use Download.');
+      }
+  });
+}
+// a file from last time that was never saved
+const sonucGeri = () =>
+  dbIs('readonly', s => s.get('sonuc'))
+    .then(o => o?.b && sonuc(o.b, o.ad, true))
+    .catch(() => {});
+const teslim = (b, ad) => (DOKUNMATIK ? sonuc(b, ad) : indir(b, ad));
+// a phone that locks its screen stops drawing: the screen stays on while rendering
+async function uyanikTut(is) {
+  let kilit = null;
+  const al = async () => {
+    try {
+      if (!document.hidden) kilit = await navigator.wakeLock?.request('screen');
+    } catch {
+      /* battery saver */
+    }
+  };
+  await al();
+  document.addEventListener('visibilitychange', al);
+  try {
+    return await is();
+  } finally {
+    document.removeEventListener('visibilitychange', al);
+    kilit?.release().catch(() => {});
+  }
+}
 const damga = () => {
   const d = new Date(),
     i = n => String(n).padStart(2, '0');
@@ -150,7 +216,7 @@ async function fotoBlob(ilerle = () => {}) {
   try {
     disaKur([w, h]);
     kare(clock.elapsedTime, true);
-    await ornekle(w * h > 2e7 ? 16 : 32, ilerle);
+    await ornekle(w * h > 2e7 || DOKUNMATIK ? 16 : 32, ilerle);
     son = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false });
     kareGec(bitir, disaPar[2].texture, -1, son);
     const px = new Uint8Array(w * h * 4);
@@ -168,19 +234,72 @@ async function fotoBlob(ilerle = () => {}) {
     disaBitir();
   }
 }
+// a phone without enough memory for this size still gets its picture, one size smaller
+async function fotoDene(ilerle) {
+  const ist = cikti.foto;
+  try {
+    for (const k of [ist, ...[2160, 1440, 1080].filter(k => k < ist)])
+      try {
+        cikti.foto = k;
+        const b = await fotoBlob(ilerle);
+        if (k < ist) toast(`Not enough memory for the chosen size: saved at ${k}p.`);
+        return b;
+      } catch (e) {
+        if (k <= 1080 || gl.isContextLost()) throw e;
+        console.warn(e);
+      }
+  } finally {
+    cikti.foto = ist;
+  }
+}
+// progress with the time that is left
+let kalanBas = 0;
+function kalan(o) {
+  const n = performance.now();
+  if (o < 0.02 || !kalanBas) kalanBas = n;
+  const s = ((n - kalanBas) / 1000) * (1 / Math.max(o, 0.001) - 1);
+  return `${Math.round(o * 100)}%` + (n - kalanBas > 3000 ? (s > 90 ? `, about ${Math.round(s / 60)} min left` : `, about ${Math.ceil(s)} s left`) : '');
+}
 async function fotoKaydet() {
+  kalanBas = 0;
   const yaz = t => {
     if ($('fDur')) $('fDur').textContent = t;
   };
   try {
-    const b = await fotoBlob(o => yaz(o < 1 ? `Rendering: ${Math.round(o * 100)}%` : 'Saving…'));
-    indir(b, damga() + '.png');
-    toast('Image downloaded.', 2500);
+    const b = await uyanikTut(() => fotoDene(o => yaz(o < 1 ? 'Rendering: ' + kalan(o) : 'Saving…')));
+    teslim(b, damga() + '.png');
+    if (!DOKUNMATIK) toast('Image downloaded.', 2500);
   } catch (e) {
     console.error(e);
     toast('Could not save image: ' + (e.message || e));
   }
   yaz('');
+}
+// some phones promise a size and then fail: two frames are really encoded before the long rendering starts
+async function kodlarMi(c) {
+  let n = 0,
+    hata = false,
+    sure;
+  const e = new VideoEncoder({ output: () => n++, error: () => (hata = true) }),
+    k = document.createElement('canvas');
+  k.width = c.width;
+  k.height = c.height;
+  k.getContext('2d').fillRect(0, 0, c.width, c.height);
+  try {
+    e.configure(c);
+    for (let i = 0; i < 2; i++) {
+      const f = new VideoFrame(k, { timestamp: i * 33333, duration: 33333 });
+      e.encode(f, { keyFrame: !i });
+      f.close();
+    }
+    await Promise.race([e.flush(), new Promise((_, no) => (sure = setTimeout(no, 8000)))]);
+  } catch {
+    hata = true;
+  }
+  clearTimeout(sure);
+  if (e.state !== 'closed') e.close();
+  k.width = k.height = 0; // gives the memory back at once
+  return !hata && n > 0;
 }
 // the best encoder settings this device has; steps down only when a size cannot be encoded at all
 async function kodlayici(fps) {
@@ -188,8 +307,9 @@ async function kodlayici(fps) {
   for (const k of [4320, 2160, 1440, 1080].filter(k => k <= cikti.video)) {
     const [width, height] = boyut(k);
     // H.264 plays everywhere, above 4K only HEVC exists
-    for (const codec of ['avc1.64003c', 'avc1.640034', 'avc1.640033', 'avc1.64002a', 'hvc1.1.6.L186.B0', 'hvc1.1.6.L183.B0']) {
+    for (const codec of ['avc1.64003c', 'avc1.640034', 'avc1.640033', 'avc1.64002a', 'hvc1.1.6.L186.B0', 'hvc1.1.6.L183.B0', 'vp09.00.51.08']) {
       const hevc = codec[0] === 'h',
+        vp9 = codec[0] === 'v',
         c = {
           codec,
           width,
@@ -197,10 +317,10 @@ async function kodlayici(fps) {
           framerate: fps,
           bitrate: Math.round(sinirla(width * height * fps * (hevc ? 0.2 : 0.32), 2e7, hevc ? 3e8 : 2.2e8)),
           latencyMode: 'quality',
-          ...(hevc ? { hevc: { format: 'hevc' } } : { avc: { format: 'avc' } }),
+          ...(hevc ? { hevc: { format: 'hevc' } } : vp9 ? {} : { avc: { format: 'avc' } }),
         };
       try {
-        if ((await VideoEncoder.isConfigSupported(c)).supported) return c;
+        if ((await VideoEncoder.isConfigSupported(c)).supported && (await kodlarMi(c))) return c;
       } catch {
         /* next one */
       }
@@ -256,7 +376,7 @@ async function videoBlob(sure, ilerle) {
     const c = kl && hareketler.bul(kl.id);
     if (c && !c.dongu && kl.oyna) kl.t += c.sure - Math.min(0.7, c.sure * 0.3);
   }
-  let gecis = 8; // passes per frame; heavy scenes take 4, or a short clip would need many minutes
+  let gecis = DOKUNMATIK ? 4 : 8; // passes per frame; heavy scenes take 4, or a short clip would need many minutes
   const kareKur = async (i, ornek = gecis) => {
     if (cikti.don)
       controls.q
@@ -296,7 +416,7 @@ async function videoBlob(sure, ilerle) {
         ),
         mx = new Muxer({
           target: new ArrayBufferTarget(),
-          video: { codec: cfg.hevc ? 'hevc' : 'avc', width: w, height: h },
+          video: { codec: cfg.hevc ? 'hevc' : cfg.avc ? 'avc' : 'vp9', width: w, height: h },
           fastStart: 'in-memory',
         });
       let hata = null;
@@ -321,7 +441,8 @@ async function videoBlob(sure, ilerle) {
       const olc = performance.now();
       await ornekle(2);
       await gpuBekle();
-      if (performance.now() - olc > 90) gecis = 4;
+      const pay = performance.now() - olc; // time of two passes
+      if (pay > 90) gecis = DOKUNMATIK ? 2 : 4;
       for (let i = -F; i < 0 && !cikti.dur; i++) {
         await kareKur(i);
         ilerle?.((i + F) / (n + F));
@@ -407,16 +528,20 @@ const donguSure = ist => {
   return tur * Math.max(1, Math.round(ist / tur));
 };
 async function videoKaydet() {
+  kalanBas = 0;
   const b = kart.querySelector('[data-a=video]');
   b.textContent = 'Stop';
   b.classList.add('iki');
   try {
-    const bl = await videoBlob(donguSure(cikti.sure), o => {
-      if ($('cDur')) $('cDur').textContent = `Rendering: ${Math.round(o * 100)}%`;
-    });
+    const bl = await uyanikTut(() =>
+      videoBlob(donguSure(cikti.sure), o => {
+        if ($('cDur')) $('cDur').textContent = 'Rendering: ' + kalan(o);
+      }),
+    );
+    if (bl && !bl.size) throw new Error('the browser returned an empty file');
     if (bl) {
-      indir(bl, damga() + (bl.type.includes('mp4') ? '.mp4' : '.webm'));
-      toast('Video downloaded.', 3000);
+      teslim(bl, damga() + (bl.type.includes('mp4') ? '.mp4' : '.webm'));
+      if (!DOKUNMATIK) toast('Video downloaded.', 3000);
     }
   } catch (e) {
     console.error(e);

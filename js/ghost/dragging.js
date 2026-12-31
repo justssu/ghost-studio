@@ -65,6 +65,7 @@ let tut = null,
   uzer = null,
   sonBas = null,
   fare = null,
+  fareYeni = false,
   secKemik = -1;
 const halka = g => {
   const W = g.userData.W,
@@ -199,6 +200,7 @@ const ciftler = g => {
 };
 function oyna(e) {
   fare = e.pointerType === 'touch' ? null : { x: e.clientX, y: e.clientY, e };
+  fareYeni = true;
   if (!tut || tut.bos) return;
   setRay(e);
   const g = tut.g,

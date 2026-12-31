@@ -2,7 +2,7 @@
 'use strict';
 
 // ---------- background thumbnails ----------
-const thumbQ = Object.keys(THEMES).filter(k => k !== 'Prism void' && k !== 'Custom');
+const thumbQ = Object.keys(THEMES).filter(k => k !== 'Prism void' && k !== 'Custom' && !resimYolu('backgrounds', k));
 const thumbRT = new THREE.WebGLRenderTarget(132, 132),
   thumbCam = new THREE.PerspectiveCamera(84, 1, 0.1, 200),
   thumbScene = new THREE.Scene();

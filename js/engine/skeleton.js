@@ -2,9 +2,16 @@
 (function (root) {
   'use strict';
   let ham = null;
+  const bayt = b64 => {
+    if (Uint8Array.fromBase64) return Uint8Array.fromBase64(b64);
+    const s = atob(b64),
+      u = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    return u;
+  };
   const ac = async b64 =>
     new Response(
-      new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip')),
+      new Blob([bayt(b64)]).stream().pipeThrough(new DecompressionStream('gzip')),
     ).arrayBuffer();
   async function coz() {
     if (ham) return ham;
@@ -141,5 +148,5 @@
     uygula(M.yeni());
     return { mesh, sk, uygula };
   }
-  root.MESH3 = { geometri, hayalet, coz };
+  root.MESH3 = { geometri, hayalet, coz, bayt };
 })(window);

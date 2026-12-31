@@ -8,6 +8,7 @@
     <title>Ghost Studio</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="preload" as="script" crossorigin href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" />
     <link rel="stylesheet" href="css/base.css" />
     <link rel="stylesheet" href="css/ghost.css" />
     <link rel="stylesheet" href="css/toolbar.css" />
@@ -338,6 +339,7 @@
     <div class="load" id="load">The ghost is waking up…</div>
 
     <!-- data -->
+    <script src="data/previews.js"></script>
     <script src="data/font.js"></script>
     <script src="data/skeleton.js"></script>
     <script src="data/shading.js"></script>
@@ -354,7 +356,7 @@
     <script type="importmap">
       {
         "imports": {
-          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
           "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
           "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
         }
@@ -402,6 +404,7 @@
         'camera',
         'sky',
         'glow',
+        'tempo',
         'floor',
         'looks',
         'materials',

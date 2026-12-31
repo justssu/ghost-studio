@@ -26,11 +26,12 @@ function alanOlc() {
   k.setProperty('--cy', hedef.y + 'px');
   document.body.classList.toggle('acik', acik);
 }
-function gorusUygula() {
+function gorusUygula(kx = 0, ky = 0) {
+  // kx, ky: a shift by part of a point, used for the sharp picture at rest
   const W = innerWidth,
     H = innerHeight,
     s = gorus.s;
-  camera.setViewOffset(W, H, W / 2 - gorus.x / s, H / 2 - gorus.y / s, W / s, H / s);
+  camera.setViewOffset(W, H, W / 2 - (gorus.x - kx) / s, H / 2 - (gorus.y - ky) / s, W / s, H / s);
   caPass.uniforms.orta.value.set(gorus.x / W, 1 - gorus.y / H); // the lens stays sharp where the ghost is
   tc.setSize((DOKUNMATIK ? 1.15 : 0.85) / s);
 }
