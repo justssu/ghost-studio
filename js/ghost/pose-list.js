@@ -16,11 +16,8 @@ kS.add(kA.mesh, kB.mesh, new THREE.HemisphereLight(0xffffff, 0x4a4466, 1.4));
 }
 const kW = 264,
   kH = 352,
-  kR = new THREE.WebGLRenderTarget(kW, kH, { samples: 4 }),
-  kPx = new Uint8Array(kW * kH * 4),
-  kCv = document.createElement('canvas'),
-  kX = ((kCv.width = kW), (kCv.height = kH), kCv.getContext('2d')),
-  GAM = Uint8ClampedArray.from({ length: 256 }, (_, i) => 255 * (i / 255) ** (1 / 2.2));
+  kR = new THREE.WebGLRenderTarget(kW, kH, { samples: 4 });
+for (const k of [kA, kB]) k.mesh.geometry = iskeletGeo.userData.hafif[1] || iskeletGeo;
 function kucuk(P, P2, yaw = 0.55) {
   const W = kA.uygula(P);
   kB.mesh.visible = !!P2;
@@ -54,22 +51,10 @@ function kucuk(P, P2, yaw = 0.55) {
   renderer.setRenderTarget(kR);
   renderer.clear();
   renderer.render(kS, kC);
-  renderer.readRenderTargetPixels(kR, 0, 0, kW, kH, kPx);
   renderer.setRenderTarget(null);
   renderer.setClearColor(ec, er);
   renderer.toneMapping = tm;
-  const im = kX.createImageData(kW, kH);
-  for (let y = 0; y < kH; y++)
-    for (let x = 0; x < kW; x++) {
-      const i = (y * kW + x) * 4,
-        j = ((kH - 1 - y) * kW + x) * 4;
-      im.data[i] = GAM[kPx[j]];
-      im.data[i + 1] = GAM[kPx[j + 1]];
-      im.data[i + 2] = GAM[kPx[j + 2]];
-      im.data[i + 3] = kPx[j + 3];
-    }
-  kX.putImageData(im, 0, 0);
-  return kCv.toDataURL('image/webp', 0.85);
+  return resimAl(kR, true);
 }
 const kDepo = new Map(),
   kSira = [];
@@ -78,34 +63,47 @@ const kIste = () => {
   kSira.length = 0;
   document.querySelectorAll('.kart i[data-k]').forEach(i => kSira.push(i));
 };
+let kCizer = false; // one picture at a time
 function kIsle() {
-  if (onizle && kareNo % 3 === 0 && onizle.el.isConnected) {
-    onizle.t += 0.1;
-    const c = onizle.c,
-      P = HAREKET.poz(c, onizle.t % c.sure),
-      P2 = c.es ? HAREKET.poz(hareketler.bul(c.id + '#2'), onizle.t % c.sure) : null;
-    onizle.el.src = kucuk(P, P2);
+  if (onizle && kareNo % 3 === 0) onizle.t += 0.1;
+  if (kCizer) return;
+  const bitti = () => (kCizer = false);
+  if (onizle?.el.isConnected) {
+    const o = onizle,
+      c = o.c,
+      P = HAREKET.poz(c, o.t % c.sure),
+      P2 = c.es ? HAREKET.poz(hareketler.bul(c.id + '#2'), o.t % c.sure) : null;
+    kCizer = true;
+    kucuk(P, P2)
+      .then(u => {
+        const eski = o.url;
+        if (o === onizle) o.el.src = o.url = u;
+        if (eski?.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(eski), 200);
+      })
+      .catch(() => {})
+      .finally(bitti);
     return;
   }
-  for (let n = 0; n < 2 && kSira.length; n++) {
-    const el = kSira.shift();
-    if (!el.isConnected) {
-      n--;
-      continue;
-    }
-    const id = el.dataset.k;
-    let u = kDepo.get(id);
-    if (!u) {
-      const [P, P2] = uret(id);
-      u = kucuk(P, P2);
+  const el = kSira.shift();
+  if (!el) return;
+  if (!el.isConnected) return kIsle();
+  const id = el.dataset.k,
+    koy = u => {
       kDepo.set(id, u);
-    }
-    const im = new Image();
-    im.alt = '';
-    im.src = u;
-    im.dataset.k = id;
-    el.replaceWith(im);
+      const im = new Image();
+      im.alt = '';
+      im.decoding = 'async';
+      im.src = u;
+      im.dataset.k = id;
+      el.replaceWith(im);
+    };
+  if (kDepo.has(id)) {
+    koy(kDepo.get(id));
+    return kIsle();
   }
+  kCizer = true;
+  const [P, P2] = uret(id);
+  kucuk(P, P2).then(koy).catch(() => {}).finally(bitti);
 }
 
 // ---------- pose list ----------

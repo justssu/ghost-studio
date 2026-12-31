@@ -24,6 +24,9 @@ const DOKULAR = [
   ['grain', 'Grain'],
   ['water', 'Water'],
   ['water2', 'Water 2'],
+  ['tiles', 'Mirror tiles'],
+  ['foil', 'Foil'],
+  ['mercury', 'Mercury'],
 ];
 const TEMEL = {
   color: '#ffffff',
@@ -45,6 +48,8 @@ const TEMEL = {
   akis: 0, // liquid reflections
   akisB: 0.5,
   hiz: 0,
+  donus: 0, // the studio lights travel around the ghost
+  ayna: 0, // true mirror: background, pictures, drawings and the other ghost
   damla: 0, // falling drops
   gecis: 0, // how much of the second color shows
   iridescence: 0,
@@ -53,13 +58,25 @@ const TEMEL = {
   dokuG: 0.5,
   dokuB: 0.5,
 };
-const krom = o => ({ ...TEMEL, metalness: 1, thickness: 0.5, ior: 1.5, rig: 'horizon', ...o }),
-  cam = o => ({ ...TEMEL, transmission: 1, dispersion: 3, density: 0.05, kenar: 0.5, ...o }),
+const krom = o => ({ ...TEMEL, metalness: 1, thickness: 0.5, ior: 1.5, rig: 'horizon', donus: 0.2, ...o }),
+  cam = o => ({ ...TEMEL, transmission: 1, donus: 0.12, dispersion: 3, density: 0.05, kenar: 0.5, ...o }),
+  ayna = o => krom({ roughness: 0, ayna: 1, studio: 0.6, kontrast: 0.65, kenar: 0.1, rig: 'soft', donus: 0.25, ...o }),
   mat_ = o => ({ ...TEMEL, roughness: 0.35, studio: 0.85, ...o });
 
 // key: [name shown, group, settings]. Sea life and old projects use the keys, so they never change.
 const LOOKS = {
-  Chrome: ['Mirror chrome', 'Chrome', krom({ roughness: 0.02, kontrast: 0.6 })],
+  PureMirror: ['Pure mirror', 'Mirror', ayna({ studio: 0.55 })],
+  BlackMirror: ['Black mirror', 'Mirror', ayna({ color: '#33353d', color2: '#aeb9d6', gecis: 0.35, ayna: 0.9, rig: 'strips', studio: 0.8, kontrast: 0.8, kenar: 0.35 })],
+  Mercury: ['Liquid mirror', 'Mirror', ayna({ color: '#e3e8f2', doku: 'mercury', dokuG: 0.7, akis: 0.45, akisB: 0.35, hiz: 0.35, studio: 0.5, rig: 'horizon' })],
+  GoldMirror: ['Gold mirror', 'Mirror', ayna({ color: '#ffb52e', color2: '#fff0b0', gecis: 0.35 })],
+  RoseMirror: ['Rose mirror', 'Mirror', ayna({ color: '#ff9d8f', color2: '#ffe4dc', gecis: 0.35, rig: 'window' })],
+  BlueMirror: ['Blue mirror', 'Mirror', ayna({ color: '#1f5dff', color2: '#b9d4ff', gecis: 0.35, rig: 'horizon', studio: 0.4 })],
+  VioletMirror: ['Violet mirror', 'Mirror', ayna({ color: '#a23bff', color2: '#f0c8ff', gecis: 0.35, rig: 'ring' })],
+  Chameleon: ['Chameleon', 'Mirror', ayna({ color: '#f4ecff', iridescence: 0.85, film: 0.15, rig: 'strips' })],
+  DiscoMirror: ['Mirror tiles', 'Mirror', ayna({ doku: 'tiles', dokuG: 0.6, dokuB: 0.5, studio: 0.8, donus: 0.45 })],
+  FoilMirror: ['Crumpled foil', 'Mirror', ayna({ doku: 'foil', dokuG: 0.55, dokuB: 0.5, rig: 'strips' })],
+
+  Chrome: ['Classic chrome', 'Chrome', krom({ roughness: 0.02, kontrast: 0.6 })],
   LiquidChrome: ['Liquid chrome', 'Chrome', krom({ rig: 'soft', akis: 0.55, akisB: 0.45, hiz: 0.2, kontrast: 0.6 })],
   StudioChrome: ['Studio chrome', 'Chrome', krom({ rig: 'soft', kontrast: 0.55 })],
   Y2K: ['Y2K chrome', 'Chrome', krom({ color: '#dfe9ff', color2: '#6f8dff', gecis: 0.7, akis: 0.25, kontrast: 0.65 })],

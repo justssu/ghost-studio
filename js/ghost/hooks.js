@@ -14,6 +14,15 @@ hayalet = {
   tutuyor: () => !!tut,
   mesgul: () => cikti.is,
   canli,
+  aynaYenile,
+  sakla: () => hazir && sakla(),
+  yenidenKur() {
+    aydinBuf();
+    aydinF = null;
+    for (const [g] of aynalar) aynaSil(g);
+    aynaCiz(aynaOrtak, yMerkez());
+    for (const g of hepsi()) g.userData.H.sk.boneTexture.needsUpdate = true;
+  },
   arac(t) {
     if (['draw', 'shape', 'text'].includes(t)) {
       if (sekme !== 'evren') {
@@ -79,7 +88,6 @@ hayalet = {
     ilerlet(dt);
     damlat(dt);
     if (disa) return;
-    akis(dt, t);
     aydinBak(t);
     isaretler();
     kIsle();
@@ -106,6 +114,12 @@ hayalet = {
     let D = null;
     try {
       D = await dbIs('readonly', s => s.get('otomatik'));
+      const m = D?.arka?.medya;
+      if (m && !m.blob) {
+        m.blob = await dbIs('readonly', s => s.get('medya'));
+        if (m.blob) medyaYazili = m.blob;
+        else delete D.arka.medya;
+      }
     } catch {
       /* first launch */
     }
@@ -115,6 +129,7 @@ hayalet = {
       turGoster(t);
       await new Promise(r => setTimeout(r));
     }
+    await aynaIsit();
     if (D?.hayalet?.length)
       try {
         await yukle(D);

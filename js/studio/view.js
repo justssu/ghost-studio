@@ -8,34 +8,28 @@ const thumbRT = new THREE.WebGLRenderTarget(132, 132),
   thumbScene = new THREE.Scene();
 thumbCam.rotation.x = 0.12;
 thumbScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), skyMat));
-const thumbPx = new Uint8Array(132 * 132 * 4),
-  thumbCv = document.createElement('canvas');
-thumbCv.width = thumbCv.height = 132;
+let thumbIs = false;
 function nextThumb() {
+  if (thumbIs) return;
   const k = thumbQ.shift(),
     T = THEMES[k],
     t = skyMat.uniforms.uTime.value;
+  thumbIs = true;
   applySky(T);
   skyMat.uniforms.uTime.value = 8;
   renderer.setRenderTarget(thumbRT);
   renderer.render(thumbScene, thumbCam);
-  renderer.readRenderTargetPixels(thumbRT, 0, 0, 132, 132, thumbPx);
   renderer.setRenderTarget(null);
   applySky(curTheme);
   skyMat.uniforms.uTime.value = t;
-  const x = thumbCv.getContext('2d'),
-    im = x.createImageData(132, 132);
-  for (let r = 0; r < 132; r++)
-    for (let c = 0; c < 132; c++) {
-      const i = (r * 132 + c) * 4,
-        j = ((131 - r) * 132 + c) * 4;
-      for (let n = 0; n < 3; n++) im.data[i + n] = 255 * Math.pow(thumbPx[j + n] / 255, 1 / 2.2);
-      im.data[i + 3] = 255;
-    }
-  x.putImageData(im, 0, 0);
-  T.css = `url(${thumbCv.toDataURL()}) center/cover`;
-  document.querySelector(`#bgs [data-bg="${k}"] b`).style.background = T.css;
-  if (curTheme === T && !panoTex) $('bgSwatch').style.background = T.css;
+  resimAl(thumbRT)
+    .then(u => {
+      T.css = `url(${u}) center/cover`;
+      document.querySelector(`#bgs [data-bg="${k}"] b`).style.background = T.css;
+      if (curTheme === T && !panoTex) $('bgSwatch').style.background = T.css;
+    })
+    .catch(() => {})
+    .finally(() => (thumbIs = false));
 }
 
 // ---------- view gizmo ----------

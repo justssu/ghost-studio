@@ -5,6 +5,8 @@
 const envCv = document.createElement('canvas');
 envCv.width = 512;
 envCv.height = 256;
+const envTx = new THREE.CanvasTexture(envCv);
+envTx.colorSpace = THREE.SRGBColorSpace;
 // 360° media is mapped on a real sphere, video keeps playing there
 const domeMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, depthWrite: false, fog: false }),
   dome = new THREE.Mesh(new THREE.SphereGeometry(900, 64, 32), domeMat);
@@ -25,14 +27,10 @@ function mediaEnv() {
     x.drawImage(s, 0, 0, 256, 256);
     x.restore();
   }
-  const t = new THREE.CanvasTexture(envCv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.mapping = THREE.EquirectangularReflectionMapping;
-  const old = envRT;
+  const t = envTx;
+  t.needsUpdate = true;
   envRT = hayalet ? hayalet.medyaCevre(t, pmrem) : pmrem.fromEquirectangular(t);
   scene.environment = envRT.texture;
-  if (old) old.dispose();
-  t.dispose();
 }
 function fitMedia() {
   if (!media) return;

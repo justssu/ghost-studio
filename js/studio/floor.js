@@ -1,4 +1,4 @@
-// Mirror floor and post-processing
+// Mirror floor
 'use strict';
 
 // ---------- mirror floor and grid ----------
@@ -41,8 +41,9 @@ const floor = new Reflector(new THREE.PlaneGeometry(60, 60), {
   shader: FloorShader,
   color: 0xf3ecff,
   clipBias: 0.003,
-  textureWidth: (innerWidth * DPR) / 2,
-  textureHeight: (innerHeight * DPR) / 2,
+  textureWidth: 1,
+  textureHeight: 1,
+  multisample: 2,
 });
 floor.material.transparent = true;
 floor.material.uniforms.color.value.set(THEMES[DEFAULT_THEME].floor);
@@ -53,51 +54,31 @@ floor.rotation.x = -Math.PI / 2;
 scene.add(floor);
 const floorRender = floor.onBeforeRender;
 floor.onBeforeRender = (...a) => {
-  if (state.mirror) floorRender.apply(floor, a);
+  if (state.mirror) hafifCiz(() => floorRender.apply(floor, a));
 };
 
-// ---------- post-processing: bloom, color fringe ----------
-const rt = new THREE.WebGLRenderTarget(innerWidth * DPR, innerHeight * DPR, {
-  type: THREE.HalfFloatType,
-  samples: 4,
-});
-const composer = new EffectComposer(renderer, rt);
-composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.28, 0.55, 0.88);
-window.skyBloom = bloom;
-bloom.strength = curTheme?.bloom ?? 0.28;
-composer.addPass(bloom);
-const caPass = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, amount: { value: 0.012 }, orta: { value: new THREE.Vector2(0.5, 0.5) },
-    yumusak: { value: 0.35 }, duz: { value: 0 }, yon: { value: new THREE.Vector2(1, 0) }, oranti: { value: 1 }, tohum: { value: 0 } },
-  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-  // red goes one way, blue the other, green stays; softness fills the space between them
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float amount, yumusak, duz, oranti, tohum; uniform vec2 orta, yon; varying vec2 vUv;
-    void main(){ vec2 d = vUv - orta;
-      vec2 o = mix(d*amount*length(d)*2., vec2(yon.x/oranti, yon.y)*amount*.3, duz);
-      vec3 c = vec3(0.), w = vec3(0.); float gen = mix(.09, 1.1, yumusak);
-      float kay = (fract(sin(dot(gl_FragCoord.xy + tohum, vec2(12.9898, 78.233)))*43758.5453) - .5)*smoothstep(.1, .5, yumusak); // hides the steps
-      for (int i = -8; i <= 8; i++) {
-        float t = (float(i) + kay)/8.;
-        vec3 k = max(vec3(0.), 1. - abs(vec3(t - 1., t, t + 1.))/gen);
-        c += texture2D(tDiffuse, vUv + o*t*(1. + yumusak*.6)).rgb*k; w += k;
-      }
-      gl_FragColor = vec4(c/w, texture2D(tDiffuse, vUv).a); }`,
-});
-composer.addPass(caPass);
-composer.addPass(new OutputPass());
-
-// ---------- buffers: only the first one needs smooth edges, the second just carries finished pixels ----------
-const parKur = ornek => [ornek, 0].map(s => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: s }));
-const parBoy = (p, w, h) => p.forEach(t => t.setSize(Math.round(w), Math.round(h)));
-// two sets, so switching between moving and resting quality allocates nothing and never stutters
-const ORNEK = DOKUNMATIK ? 2 : 4,
-  tamPar = parKur(ORNEK),
-  hizPar = parKur(ORNEK);
-rt.dispose();
-composer.renderTarget2.dispose();
-function cizim([ilk, son]) {
-  composer.readBuffer = composer.renderTarget2 = ilk;
-  composer.writeBuffer = composer.renderTarget1 = son;
-  composer.render();
+// ---------- detail: as many bone triangles as the picture can show ----------
+const iskeletler = () => art.children.filter(g => g.userData.H);
+// error of the two lighter lists in meters, on a ghost 1.8 m tall
+const DETAY_HATA = [0.00036, 0.00084];
+function detaySec(yuk = (innerHeight * DPR) / gorus.s) {
+  // yuk: picture height in pixels
+  for (const g of iskeletler()) {
+    const m = g.userData.H.mesh,
+      s = g.scale.x,
+      uz = Math.max(0.3, camera.position.distanceTo(detayV.copy(g.position).setY(g.position.y + 0.9 * s)) - 1.1 * s),
+      px = (yuk * s) / (2 * Math.tan((camera.fov * Math.PI) / 360) * uz),
+      [yakin, uzak] = iskeletGeo.userData.hafif;
+    m.geometry = !yakin || DETAY_HATA[0] * px > 0.7 ? iskeletGeo : DETAY_HATA[1] * px > 0.5 ? yakin : uzak;
+  }
+}
+const detayV = new THREE.Vector3();
+// reflections and small pictures use the lightest list
+function hafifCiz(is) {
+  const L = iskeletler().map(g => g.userData.H.mesh),
+    eski = L.map(m => m.geometry),
+    h = window.iskeletGeo?.userData.hafif[1];
+  if (h) for (const m of L) m.geometry = h;
+  is();
+  L.forEach((m, i) => (m.geometry = eski[i]));
 }

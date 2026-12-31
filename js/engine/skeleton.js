@@ -2,16 +2,15 @@
 (function (root) {
   'use strict';
   let ham = null;
+  const ac = async b64 =>
+    new Response(
+      new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip')),
+    ).arrayBuffer();
   async function coz() {
     if (ham) return ham;
     const m = root.ISKELET_META,
-      s = atob(root.ISKELET_B64),
-      b = new Uint8Array(s.length);
-    for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
-    const u = new Uint8Array(
-      await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),
-    );
-    const nv = m.nv,
+      u = new Uint8Array(await ac(root.ISKELET_B64)),
+      nv = m.nv,
       n = m.nt * 3,
       p = new Int16Array(u.buffer, 0, nv * 3),
       pos = new Float32Array(nv * 3),
@@ -48,23 +47,31 @@
     g.setAttribute('skinWeight', new THREE.BufferAttribute(d.sw, 4, true));
     g.setAttribute('kemik', new THREE.BufferAttribute(d.k, 1));
     g.computeVertexNormals();
-    if (root.GOLGE_B64) {
-      const b = Uint8Array.from(atob(root.GOLGE_B64), c => c.charCodeAt(0));
-      g.setAttribute(
-        'kapali',
-        new THREE.BufferAttribute(
-          new Uint8Array(
-            await new Response(
-              new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip')),
-            ).arrayBuffer(),
-          ),
-          1,
-          true,
-        ),
-      );
-    }
+    if (root.GOLGE_B64)
+      g.setAttribute('kapali', new THREE.BufferAttribute(new Uint8Array(await ac(root.GOLGE_B64)), 1, true));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2);
     g.boundingBox = new THREE.Box3(new THREE.Vector3(-1, 0, -1), new THREE.Vector3(1, 1.8, 1));
+    // same points, fewer triangles: near differs by less than half a pixel, far is for reflections and small pictures
+    g.userData.hafif = [];
+    if (root.DETAY_B64) {
+      const u = new Uint8Array(await ac(root.DETAY_B64));
+      let bas = 0;
+      for (const nt of root.DETAY_N) {
+        const n = nt * 3,
+          ix = new Uint32Array(n),
+          h = new THREE.BufferGeometry();
+        for (let i = 0, prev = 0; i < n; i++) {
+          prev += u[bas + i] | (u[bas + n + i] << 8) | (u[bas + 2 * n + i] << 16) | (u[bas + 3 * n + i] << 24);
+          ix[i] = prev;
+        }
+        bas += n * 4;
+        for (const ad in g.attributes) h.setAttribute(ad, g.attributes[ad]);
+        h.setIndex(new THREE.BufferAttribute(ix, 1));
+        h.boundingSphere = g.boundingSphere;
+        h.boundingBox = g.boundingBox;
+        g.userData.hafif.push(h);
+      }
+    }
     return g;
   }
   function hayalet(THREE, geo, mat) {

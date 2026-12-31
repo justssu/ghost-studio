@@ -13,6 +13,7 @@ function paintAll() {
 document.addEventListener('input', e => {
   if (e.target.type === 'range') paintRange(e.target);
 });
+let renkSerit = () => {}; // the quick colors, set by color.js
 let lookIsaret = () => {}; // marks the chosen look, set by the ghost's look section
 // glass settings do nothing on solid and metal looks
 const camGoster = p => {
@@ -26,6 +27,7 @@ function syncUI(p) {
   });
   $('tint').value = p.color;
   $('tint2').value = p.color2;
+  renkSerit();
   document
     .querySelectorAll('#matSliders [data-sec] button')
     .forEach(b => b.classList.toggle('on', p[b.parentElement.dataset.sec] === b.dataset.v));
@@ -59,12 +61,28 @@ MAT_SLIDERS.forEach(([k]) =>
     pushToSelection();
   }),
 );
+// a new main color, in a way that shows on every look
+function renkVer(p, renk) {
+  p.color = renk;
+  const c = new THREE.Color(renk),
+    h = c.getHSL({});
+  if (p.gecis > 0 && !p.c2el) p.color2 = '#' + c.lerp(WHITE, 0.72).getHexString();
+  // clear glass holds almost no color: it is filled a little
+  if (p.transmission > 0.5 && p.density < 0.5 && (h.s > 0.12 || h.l < 0.6)) {
+    p.density = 0.55;
+    $('s_density').value = p.density;
+    $('o_density').textContent = matYaz('density', p.density);
+    paintRange($('s_density'));
+  }
+}
 $('tint').addEventListener('input', e => {
-  target().color = e.target.value;
+  renkVer(target(), e.target.value);
   pushToSelection();
+  renkSerit();
 });
 $('tint2').addEventListener('input', e => {
   target().color2 = e.target.value;
+  target().c2el = true; // chosen by hand: the main color no longer changes it
   pushToSelection();
 });
 document.querySelectorAll('#matSliders [data-sec]').forEach(s =>

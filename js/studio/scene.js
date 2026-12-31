@@ -12,21 +12,10 @@ const renderer = new THREE.WebGLRenderer({
   preserveDrawingBuffer: true,
   powerPreference: 'high-performance',
 });
-// sharpest ratio the screen can show; a lost graphics context lowers the cap for this tab
 const DOKUNMATIK = matchMedia('(any-pointer: coarse)').matches;
-let oranTavan = 3;
-try {
-  oranTavan = +sessionStorage.getItem('ghost-ratio') || 3;
-} catch {
-  /* storage blocked */
-}
-// 21 million pixels covers a 6K display; more only risks running out of memory
-const pikselOrani = () =>
-  Math.min(
-    Math.max(devicePixelRatio || 1, 1),
-    oranTavan,
-    Math.max(1, Math.sqrt(21e6 / (innerWidth * innerHeight))),
-  );
+// always the screen's own resolution, moving or not. Only above 21 million pixels (more than a 6K display)
+// the picture would not fit into the memory of a browser tab
+const pikselOrani = () => Math.min(Math.max(devicePixelRatio || 1, 1), Math.max(1, Math.sqrt(21e6 / (innerWidth * innerHeight))));
 let DPR = pikselOrani();
 // where the scene sits on screen: center (x, y), scale s, and the free area (w, h) beside the panel
 const gorus = { x: innerWidth / 2, y: innerHeight / 2, s: 1, w: innerWidth, h: innerHeight };
@@ -43,8 +32,9 @@ const sisKur = f => {
   sis.renk.value.set(f ? f[0] : 0x000000);
   sis.guc.value = f ? f[1] : 0;
 };
-// the picture seen through glass: half size while working, full size for export
-const gecirgen = { olcek: 0.5, ornek: 4 };
+// the picture bent inside glass (the ghost itself is always full size); full size for export
+const GECIRGEN = { olcek: 0.6, ornek: 2 },
+  gecirgen = { ...GECIRGEN };
 {
   const eski = THREE.WebGLRenderTarget.prototype.setSize;
   THREE.WebGLRenderTarget.prototype.setSize = function (w, h, d) {

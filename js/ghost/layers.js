@@ -70,11 +70,13 @@ function katman(g, yon, sessiz) {
     degisti();
   }
 }
+const aynaBeyaz = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+aynaBeyaz.needsUpdate = true;
 const yG = new THREE.Group();
 envScene.add(yG);
 const medKure = new THREE.Mesh(
   new THREE.SphereGeometry(50, 48, 24),
-  new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
+  new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: envTx }),
 );
 medKure.scale.z = -1;
 medKure.visible = false;
@@ -85,27 +87,25 @@ const yMerkez = () => {
     ? V3(s.userData.W.p[Motor.ix('spine1')]).applyMatrix4(s.matrixWorld)
     : new THREE.Vector3(0, 2.6, 0);
 };
+const yHavuz = []; // meshes are reused, so their shaders stay ready
+let yC = new THREE.Vector3(); // the point the reflections are seen from
 function yansit() {
-  for (const m of yG.children) m.material.dispose();
   yG.clear();
-  const c = yMerkez(),
-    T = new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z);
+  yC = yMerkez();
+  const T = new THREE.Matrix4().makeTranslation(-yC.x, -yC.y, -yC.z);
   for (const g of art.children) {
     const u = g.userData,
       m = g.children[0];
     if (!u.art || !m || u.kind === 'hayalet' || !g.visible) continue;
     g.updateMatrixWorld(true);
-    const y = new THREE.Mesh(
-      m.geometry,
-      new THREE.MeshBasicMaterial({
-        side: THREE.DoubleSide,
-        map: m.material.map || null,
-        alphaTest: m.material.map ? 0.35 : 0,
-        color: u.params
-          ? new THREE.Color(u.params.color).multiplyScalar(1 + 3 * (u.params.glow || 0))
-          : 0xffffff,
-      }),
-    );
+    const n = yG.children.length,
+      y = (yHavuz[n] ??= new THREE.Mesh(
+        m.geometry,
+        new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: aynaBeyaz, alphaTest: 0.35 }),
+      ));
+    y.geometry = m.geometry;
+    y.material.map = m.material.map || aynaBeyaz;
+    y.material.color.set(u.params ? u.params.color : 0xffffff).multiplyScalar(1 + 3 * (u.params?.glow || 0));
     y.matrixAutoUpdate = false;
     y.matrix.multiplyMatrices(T, m.matrixWorld);
     yG.add(y);
@@ -117,15 +117,11 @@ function medyaCevre(t, pmrem) {
   L.forEach(([o]) => {
     o.visible = o === yG || o === medKure;
   });
-  t.mapping = THREE.UVMapping;
-  medKure.material.map = t;
-  medKure.material.needsUpdate = true;
   const r = pmrem.fromScene(envScene, 0, 0.1, 100);
   L.forEach(([o, v]) => {
     o.visible = v;
   });
   medKure.visible = false;
-  medKure.material.map = null;
   return r;
 }
 // background brightness, sampled at the top and side edges of the screen; sets how dark the outline is
@@ -138,11 +134,15 @@ const gl = renderer.getContext(),
     [0.9, 0.45],
     [0.3, 0.7],
   ],
-  apx = new Uint8Array(AYDIN_N.length * 4),
+  apx = new Uint8Array(AYDIN_N.length * 4);
+let aydinB;
+function aydinBuf() {
   aydinB = gl.createBuffer();
-gl.bindBuffer(gl.PIXEL_PACK_BUFFER, aydinB);
-gl.bufferData(gl.PIXEL_PACK_BUFFER, apx.length, gl.STREAM_READ);
-gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, aydinB);
+  gl.bufferData(gl.PIXEL_PACK_BUFFER, apx.length, gl.STREAM_READ);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+}
+aydinBuf();
 let aydin = 0,
   aydinF = null,
   aydinT = 0,
@@ -191,13 +191,8 @@ function aydinBak(t) {
   const u = glassShared.uAydin;
   u.value += (aydin - u.value) * 0.12;
 }
-// full resolution; only a device that cannot keep up gets less while things move, and full again at rest
-let kareS = 1 / 60,
-  bosS = 1 / 60, // frame time with nothing to draw: battery savers and slow screens cap it, that is not our load
-  oranT = 0,
-  yuk = '',
-  oncekiHar = false;
-const akiyor = p => p.hiz > 0 && (p.akis > 0 || p.doku.startsWith('water')); // flowing looks never rest
+// flowing looks and turning lights never rest
+const akiyor = p => p.donus > 0 || (p.hiz > 0 && (p.akis > 0 || AKAN.has(p.doku)));
 const canli = () =>
   !!(
     tut?.basla ||
@@ -216,34 +211,6 @@ const canli = () =>
       return u.gecis || u.klip?.oyna || akiyor(u.params) || u.params.damla;
     })
   );
-function akis(dt, t) {
-  const y = temaAdi() + hepsi().map(g => g.userData.params.name);
-  if (y !== yuk) {
-    // another look or background costs a different amount: measure again
-    yuk = y;
-    kareS = 1 / 60;
-    oranT = t + 1;
-    if (hizOran !== DPR) {
-      hizOran = DPR;
-      hizBoy();
-    }
-  }
-  if (!hareketli && !oncekiHar && dt > 0) bosS += (Math.min(dt, 0.05) - bosS) * 0.08;
-  if (!hareketli || !oncekiHar) {
-    oncekiHar = hareketli;
-    oranT = Math.max(oranT, t);
-    kareS = 1 / 60;
-    return;
-  }
-  if (dt > 0) kareS += (Math.min(dt, 0.05) - kareS) * 0.08; // one slow frame alone changes nothing
-  const taban = Math.min(DPR, 1.25);
-  if (t - oranT > 0.8 && kareS > Math.max(1 / 48, bosS * 1.25) && hizOran > taban) {
-    hizOran = Math.max(taban, hizOran * Math.max(0.7, Math.sqrt(Math.max(1 / 60, bosS) / kareS)));
-    hizBoy();
-    kareS = 1 / 60;
-    oranT = t;
-  }
-}
 let yImza = '',
   yT = 0;
 function yansiBak(t) {

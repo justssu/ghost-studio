@@ -827,6 +827,12 @@ scene.add(sky);
 
 // environment map from the same sky, for reflection and refraction
 const pmrem = new THREE.PMREMGenerator(renderer);
+{
+  // three.js makes a new reflection texture every time; one that is filled again and again causes no pauses
+  const yeni = pmrem._allocateTargets.bind(pmrem);
+  let hedef = null;
+  pmrem._allocateTargets = () => (hedef ??= yeni());
+}
 const envScene = new THREE.Scene();
 envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 64, 32), skyMat));
 const envLights = new THREE.Group();
@@ -836,18 +842,17 @@ const DEFAULT_LIGHTS = [
   [0xfff2f6, 6, -20, 30, 18, 3],
   [0xcdbbff, 2, 25, 12, -20, 4],
 ];
+const isikMat = []; // kept for reuse: a disposed material throws its shader away
 function setEnvLights(list) {
   for (const m of [...envLights.children]) {
     envLights.remove(m);
     m.geometry.dispose();
-    m.material.dispose();
   }
   for (const [c, i, x, y, z, r, sy, sz] of list || DEFAULT_LIGHTS) {
     const geo = sy ? new THREE.BoxGeometry(r, sy, sz) : new THREE.SphereGeometry(r, 24, 16);
-    const m = new THREE.Mesh(
-      geo,
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) }),
-    );
+    const n = envLights.children.length,
+      m = new THREE.Mesh(geo, (isikMat[n] ??= new THREE.MeshBasicMaterial()));
+    m.material.color.set(c).multiplyScalar(i);
     m.position.set(x, y, z);
     m.lookAt(0, y, 0);
     envLights.add(m);
@@ -863,11 +868,9 @@ let video = null,
   curTheme = null,
   envT = 0;
 function regenEnv() {
-  const old = envRT;
   hayalet?.yansit();
   envRT = pmrem.fromScene(envScene, curTheme?.envBlur ?? 0.02, 0.1, 100);
   scene.environment = envRT.texture;
-  if (old) old.dispose();
 }
 function applySky(T) {
   const u = skyMat.uniforms;
@@ -912,10 +915,7 @@ function setTheme(name) {
   medya = null;
   if (window.skyDome) window.skyDome.visible = false;
   if ($('wrapRow')) $('wrapRow').hidden = true;
-  if (envRT) envRT.dispose();
-  hayalet?.yansit();
-  envRT = pmrem.fromScene(envScene, T.envBlur ?? 0.02, 0.1, 100);
-  scene.environment = envRT.texture;
+  regenEnv();
   if (window.skyFloor) window.skyFloor.material.uniforms.color.value.set(T.floor);
 }
 const DEFAULT_THEME = 'Prism void';

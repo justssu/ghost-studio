@@ -7,10 +7,7 @@ const LK = 176,
   lC = new THREE.PerspectiveCamera(20, 1, 0.05, 20),
   lM = makeMaterial({ ...PRESETS.Chrome }, true),
   lH = MESH3.hayalet(THREE, iskeletGeo, lM),
-  lR = new THREE.WebGLRenderTarget(LK, LK, { samples: 4 }),
-  lPx = new Uint8Array(LK * LK * 4),
-  lCv = document.createElement('canvas'),
-  lX = ((lCv.width = lCv.height = LK), lCv.getContext('2d'));
+  lR = new THREE.WebGLRenderTarget(LK, LK, { samples: 4 });
 lS.background = new THREE.Color(0x0b0a10);
 lS.add(lH.mesh);
 for (const L of glowLights) lS.add(new THREE.PointLight(0xffffff, 0, L.distance, L.decay)); // same lights, same shader
@@ -24,22 +21,13 @@ function lookCiz(p) {
   lS.environment = scene.environment;
   const ay = glassShared.uAydin.value;
   glassShared.uAydin.value = 0;
+  lH.mesh.geometry = iskeletGeo.userData.hafif[0] || iskeletGeo;
   renderer.setRenderTarget(lR);
   renderer.clear();
   renderer.render(lS, lC);
-  renderer.readRenderTargetPixels(lR, 0, 0, LK, LK, lPx);
   renderer.setRenderTarget(null);
   glassShared.uAydin.value = ay;
-  const im = lX.createImageData(LK, LK);
-  for (let y = 0; y < LK; y++)
-    for (let x = 0; x < LK; x++) {
-      const i = (y * LK + x) * 4,
-        j = ((LK - 1 - y) * LK + x) * 4;
-      for (let n = 0; n < 3; n++) im.data[i + n] = GAM[lPx[j + n]];
-      im.data[i + 3] = 255;
-    }
-  lX.putImageData(im, 0, 0);
-  return lCv.toDataURL('image/webp', 0.88);
+  return resimAl(lR);
 }
 
 // ---------- own looks ----------
@@ -133,7 +121,8 @@ const lookCizim = lookIzgara(
 lookIsaret = () => lookSec.isaret();
 // the shaders are built in the background first, so opening the section does not freeze the scene
 let lookHazir = false,
-  lookIstendi = false;
+  lookIstendi = false,
+  lookCizer = false;
 async function lookIsin() {
   for (const t in TUR) await turIsit(t, iskeletGeo);
   lookHazir = true;
@@ -146,17 +135,28 @@ function lookIsle() {
     }
     return;
   }
-  while (lSira.length) {
+  while (lSira.length && !lookCizer) {
     const b = lSira.shift();
     if (!b.isConnected || b.offsetParent === null) {
       if (b.isConnected) bekleyen.add(b);
       continue;
     }
     const k = b.dataset.look;
-    if (!lookResim.has(k)) lookResim.set(k, lookCiz(lookBul(k)));
-    b.setAttribute('style', lookCss({ name: k }));
-    if (k === params.name) $('matSwatch').setAttribute('style', lookCss(params));
-    return; // one per frame, the scene stays smooth
+    const koy = () => {
+      document.querySelectorAll(`b[data-look="${k}"]`).forEach(x => x.setAttribute('style', lookCss({ name: k })));
+      if (k === params.name) $('matSwatch').setAttribute('style', lookCss(params));
+      if (k === target().name) $('selMatSwatch').setAttribute('style', lookCss(target()));
+    };
+    if (lookResim.has(k)) {
+      koy();
+      continue;
+    }
+    lookCizer = true;
+    lookCiz(lookBul(k))
+      .then(u => (lookResim.set(k, u), koy()))
+      .catch(() => {})
+      .finally(() => (lookCizer = false));
+    return; // one at a time, the scene stays smooth
   }
   if (kareNo % 20 === 0 && bekleyen.size) {
     // tiles of a closed panel wait until it opens
@@ -207,7 +207,7 @@ function rgbKur(m = rgbMod) {
   u.yumusak.value = +$('s_rgbS').value;
   u.duz.value = rgbMod === 'all' ? 1 : 0;
   u.yon.value.set(Math.cos(a), Math.sin(a));
-  caPass.enabled = rgbMod !== 'off' && u.amount.value > 0;
+  u.acik.value = rgbMod !== 'off' && u.amount.value > 0;
   $('o_ca').textContent = Math.round($('s_ca').value * 2000) + '%';
   $('o_rgbS').textContent = Math.round($('s_rgbS').value * 100) + '%';
   $('o_rgbA').textContent = $('s_rgbA').value + '°';

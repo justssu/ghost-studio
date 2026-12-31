@@ -105,22 +105,43 @@ if (window.visualViewport) {
 // Safari ignores touch-action for its own page pinch
 document.addEventListener('gesturestart', e => e.preventDefault());
 
-// ---------- the graphics card ran out of memory: come back one step lighter ----------
+// ---------- coming back from another tab, a locked phone or a call: everything goes on by itself ----------
+function geriGel() {
+  if (document.hidden) return;
+  uyan();
+  if (video?.paused && !hayalet?.mesgul()) video.play().catch(() => {});
+}
+document.addEventListener('visibilitychange', geriGel);
+addEventListener('pageshow', geriGel);
+addEventListener('focus', geriGel);
+// iPhones in low power mode only start a video after a touch
+addEventListener('pointerdown', () => video?.paused && geriGel(), true);
+
+// ---------- the graphics card was reset: the picture is rebuilt where it was, without reloading ----------
+let kayipNo = 0;
 canvas.addEventListener('webglcontextlost', e => {
   e.preventDefault();
-  const yenile = () => location.reload();
-  if (document.hidden) {
-    document.addEventListener('visibilitychange', yenile, { once: true });
-    return;
-  }
-  if (DPR <= 1) {
-    toast('This device ran out of graphics memory. Close other tabs and reload.', 20000);
-    return;
-  }
-  try {
-    sessionStorage.setItem('ghost-ratio', Math.max(1, DPR - 0.5));
-  } catch {
-    return;
-  }
-  yenile();
+  kayipNo++;
+  hayalet?.sakla();
+  if (kayipNo > 1)
+    try {
+      // happened again: smoother edges need the most memory, the resolution stays
+      sessionStorage.setItem('ghost-samples', ORNEK > 2 ? 2 : 0);
+    } catch {
+      /* storage blocked */
+    }
+  const n = kayipNo;
+  (function bekle() {
+    // normally it comes back by itself; if not, the saved scene is opened again
+    setTimeout(() => {
+      if (n !== kayipNo || !renderer.getContext().isContextLost()) return;
+      document.hidden ? bekle() : location.reload();
+    }, 4000);
+  })();
+});
+canvas.addEventListener('webglcontextrestored', () => {
+  // three.js uploads models and pictures again; what was drawn on the card itself is drawn anew
+  hayalet?.yenidenKur();
+  media ? mediaEnv() : regenEnv();
+  resize();
 });

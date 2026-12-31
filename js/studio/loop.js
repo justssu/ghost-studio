@@ -2,8 +2,6 @@
 'use strict';
 
 // ---------- loop ----------
-let hizOran = DPR; // resolution while things move; only drops on devices that cannot keep up
-const hizBoy = () => parBoy(hizPar, innerWidth * hizOran, innerHeight * hizOran);
 function resize() {
   if (hayalet?.mesgul()) return;
   const W = innerWidth,
@@ -13,11 +11,9 @@ function resize() {
   fitMedia();
   renderer.setPixelRatio(DPR);
   renderer.setSize(W, H);
-  hizOran = DPR;
-  parBoy(tamPar, W * DPR, H * DPR);
-  hizBoy();
+  parBoy(tamPar.slice(0, 1), W * DPR, H * DPR);
   bloom.setSize(W * DPR, H * DPR);
-  floor.getRenderTarget().setSize(Math.round((W * DPR) / 2), Math.round((H * DPR) / 2));
+  floor.getRenderTarget().setSize(Math.round(W * DPR * 0.75), Math.round(H * DPR * 0.75));
   uyan();
 }
 
@@ -40,9 +36,8 @@ for (const o of ['pointerdown', 'pointerup', 'pointercancel', 'wheel', 'keydown'
 document.addEventListener('visibilitychange', () => uyan());
 const DURGUN = new Set([4, 5, 6, 13]); // backgrounds that never move
 let sahneIz = '',
-  sonCizim = 0,
-  hareketli = false; // was the last drawn frame part of a movement
-// 2: moving, 1: only the background drifts, 0: still
+  sonCizim = 0;
+// does anything on screen move
 function canlilik(t) {
   if (
     basili ||
@@ -53,23 +48,24 @@ function canlilik(t) {
     floaters.visible ||
     (video && media && !video.paused)
   )
-    return 2;
+    return true;
   for (const g of art.children) {
     const u = g.userData;
-    if (u.art && (t - u.born < 0.8 || (state.float && !u.still && g !== selected && !bodies.has(g)))) return 2;
+    if (u.art && (t - u.born < 0.8 || (state.float && !u.still && g !== selected && !bodies.has(g)))) return true;
   }
   for (const L of glowLights)
-    if (Math.abs(L.intensity - (L.userData.obj ? L.userData.isik || 0 : 0)) > 0.02) return 2;
+    if (Math.abs(L.intensity - (L.userData.obj ? L.userData.isik || 0 : 0)) > 0.02) return true;
   const iz = [tc.axis, scene.environment?.uuid, scene.background?.uuid, art.children.length].join();
   if (iz !== sahneIz) {
     sahneIz = iz;
-    return 2;
+    return true;
   }
   const u = skyMat.uniforms;
-  return sky.visible && !DURGUN.has(u.uMode.value) &&
-    (u.uMode.value || u.uClouds.value || u.uStars.value || u.uAurora.value || u.uSeaAmt.value)
-    ? 1
-    : 0;
+  return (
+    sky.visible &&
+    !DURGUN.has(u.uMode.value) &&
+    !!(u.uMode.value || u.uClouds.value || u.uStars.value || u.uAurora.value || u.uSeaAmt.value)
+  );
 }
 
 const glowLights = [];
@@ -118,7 +114,7 @@ function updateGlowLights() {
   }
 }
 let first = true;
-const ENV_ARA = 0.12; // moving backgrounds: reflections follow in small steps, large ones show as a jump
+const ENV_ARA = 0.06; // moving backgrounds: reflections follow in small steps, large ones show as a jump
 function kare(t, disa) {
   // one frame; during export the time comes from outside
   skyMat.uniforms.uTime.value = t;
@@ -126,7 +122,7 @@ function kare(t, disa) {
     envT = t;
     regenEnv();
   }
-  if (video && media && (disa || !video.paused) && t - videoT > (disa ? 0 : 0.4)) {
+  if (video && media && (disa || !video.paused) && t - videoT > (disa ? 0 : 0.1)) {
     videoT = t;
     mediaEnv();
   }
@@ -158,20 +154,29 @@ function kare(t, disa) {
     drawAxes();
   }
   if (uiOff) tc.getHelper().visible = false;
-  if (disa) return; // export draws the frame itself
-  const an = performance.now(),
-    c = canlilik(t);
-  // a drifting background is fine at 30 frames; a still scene is refreshed once a second to be safe
-  if (c === 2 || an - sonCizim > (c ? 30 : 1000)) {
-    hareketli = c === 2;
-    cizim(hareketli && hizOran < DPR ? hizPar : tamPar);
+  if (disa) return hayalet?.aynaYenile(t, true); // export draws the frame itself
+  const an = performance.now();
+  // a still scene is refreshed once a second to be safe
+  if (canlilik(t) || an - sonCizim > 1000) {
+    detaySec();
+    hayalet?.aynaYenile(t);
+    cizim(tamPar);
     sonCizim = an;
   }
   if (!first && thumbQ.length) nextThumb();
   if (first) first = false;
 }
 resize();
+// one broken frame must never stop the animation: it is logged and the next frame goes on
+let kareHata = 0;
 renderer.setAnimationLoop(() => {
-  if (!hayalet?.mesgul()) kare(clock.getElapsedTime());
+  if (hayalet?.mesgul() || renderer.getContext().isContextLost()) return;
+  try {
+    kare(clock.getElapsedTime());
+    kareHata = 0;
+  } catch (e) {
+    if (kareHata++ < 3) console.error(e);
+    renderer.setRenderTarget(null);
+  }
 });
 const temaAdi = () => Object.keys(THEMES).find(k => THEMES[k] === curTheme);

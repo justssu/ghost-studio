@@ -15,8 +15,10 @@ const MAT_SLIDERS = [
   ['thickness', 'Thickness', 0, 4, 0.05, 'Glass'],
   ['dispersion', 'Color split', 0, 12, 0.1, 'Glass'],
   ['density', 'Color depth', 0, 1, 0.01, 'Glass'],
+  ['ayna', 'Mirror', 0, 1, 0.01, 'Light and reflection'],
   ['studio', 'Studio light', 0, 1, 0.01, 'Light and reflection'],
   ['isikD', 'Turn lights', 0, 360, 1, 'Light and reflection'],
+  ['donus', 'Moving lights', 0, 1, 0.01, 'Light and reflection'],
   ['kontrast', 'Contrast', 0, 1, 0.01, 'Light and reflection'],
   ['kenar', 'Edge light', 0, 1, 0.01, 'Light and reflection'],
   ['akis', 'Flow', 0, 1, 0.01, 'Liquid'],
@@ -34,7 +36,7 @@ const secenekler = (k, L) =>
     `<div class="hs" data-sec="${k}">${L.map(([v, t]) => `<button class="cip" data-v="${v}">${t}</button>`).join('')}</div>`,
   GRUP_EK = {
     Color:
-      '<div class="row"><label for="tint">Color</label><input type="color" id="tint" value="#ffffff" /></div>' +
+      '<div class="row"><label for="tint">Color</label><input type="color" id="tint" value="#ffffff" /></div><div class="renkSerit" id="renkSerit"></div>' +
       '<div class="row"><label for="tint2">Second color</label><input type="color" id="tint2" value="#ffffff" /></div>',
     'Light and reflection': secenekler('rig', RIGS),
     Surface: secenekler('doku', DOKULAR),

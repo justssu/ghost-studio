@@ -51,19 +51,19 @@ function disaKur([w, h]) {
   gecirgen.ornek = 2; // never 0: glass would read the buffer it is being drawn into and lose its back side
   const z = w * h > 2e7 ? 0.5 : 1; // the soft floor reflection of an 8K picture is drawn at 4K to save memory
   zeminBoy(Math.round(w * z), Math.round(h * z), 0);
+  detaySec(h);
 }
 function disaBitir() {
   camera.fov = eskiFov;
   disaPar?.forEach(t => t.dispose());
   disaPar = null;
-  gecirgen.olcek = 0.5;
-  gecirgen.ornek = 4;
+  Object.assign(gecirgen, GECIRGEN);
   composer.renderToScreen = true;
   caPass.uniforms.tohum.value = 0;
   cikti.is = false;
   cikti.dur = false;
   renderer._lastT = undefined;
-  zeminBoy(1, 1, 4);
+  zeminBoy(1, 1, 2);
   resize();
   tc.getHelper().visible = !!tc.object;
 }

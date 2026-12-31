@@ -8,6 +8,15 @@ const lookCss = p =>
   'background:' + (lookResim.has(p.name) ? `url(${lookResim.get(p.name)}) center/cover` : p.color);
 
 // uAydin: how bright the background is, uZaman: scene time
+// the real surroundings, all six directions; mirror looks read it. Each mirror ghost gets its own, everything else shares one
+const aynaKup = () =>
+  new THREE.WebGLCubeRenderTarget(DOKUNMATIK ? 384 : 512, {
+    type: THREE.HalfFloatType,
+    generateMipmaps: true,
+    minFilter: THREE.LinearMipmapLinearFilter,
+  });
+const aynaOrtak = aynaKup();
+const AKAN = new Set(['water', 'water2', 'ripples', 'mercury']); // textures that flow by themselves
 const glassShared = { uAydin: { value: 0 }, uZaman: skyMat.uniforms.uTime, uSis: sis.renk, uSisG: sis.guc };
 function applyParams(m, p) {
   const g = m.userData.g;
@@ -58,6 +67,8 @@ function applyParams(m, p) {
   g.uIsikD.value = (p.isikD * Math.PI) / 180;
   g.uKontrast.value = p.kontrast;
   g.uKenar.value = p.kenar;
+  g.uDonus.value = p.donus;
+  g.uAynaG.value = p.ayna;
   g.uAkis.value.set(p.akis, 3 + (1 - p.akisB) * 22, p.hiz);
   g.uDoku.value = Math.max(0, DOKULAR.findIndex(d => d[0] === p.doku));
   g.uDokuG.value = p.dokuG;
@@ -90,9 +101,9 @@ vec4 suYuzey(vec3 p, float t, float ince){
 const ISIK_GLSL = `
 varying float vKapali; varying vec3 vObj;
 uniform float uAydin, uZaman, uHayalet, uGlass, uYanar, uYogun, uIor, uThick, uDisp, uRough, uGecis, uFilm, uParE,
-  uStudyo, uIsikD, uKontrast, uKenar, uDokuG, uDokuB;
+  uStudyo, uIsikD, uDonus, uAynaG, uKontrast, uKenar, uDokuG, uDokuB;
 uniform int uRig, uDoku;
-uniform vec3 uRenk, uRenk2, uAkis, uSis; uniform float uSisG;
+uniform vec3 uRenk, uRenk2, uAkis, uSis; uniform float uSisG; uniform samplerCube uAyna;
 
 float gHash(vec3 p){ p = fract(p*.3183099 + .1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float gNoise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f);
@@ -164,14 +175,27 @@ vec3 gStudyo(vec3 d, float s){ // the light rigs
   }
   return pow(max(c, 0.), vec3(mix(.45, 1.75, uKontrast)));
 }
-vec3 gYon(vec3 d){ // view direction to studio direction, with the liquid flow
+vec3 gAkit(vec3 d){ // view direction to world direction, with the liquid flow
   d = inverseTransformDirection(d, viewMatrix);
   if (uAkis.x > 0.) {
     vec3 p = vObj*uAkis.y*mix(.5, 1., uHayalet); float t = uZaman*uAkis.z*2.;
     d += uAkis.x*.75*(sin(p.yzx + 1.7*sin(p.zxy*.8 + t) + t*.6));
   }
-  float c = cos(uIsikD), s = sin(uIsikD);
-  return normalize(vec3(c*d.x - s*d.z, d.y, s*d.x + c*d.z));
+  return normalize(d);
+}
+vec3 gYon(vec3 d){ // the same, turned with the studio lights
+  d = gAkit(d); float a = uIsikD + uDonus*uZaman, c = cos(a), s = sin(a);
+  return vec3(c*d.x - s*d.z, d.y, s*d.x + c*d.z);
+}
+vec3 gAyna(vec3 r, float s){ // what a polished mirror sees in this direction
+  vec3 d = gAkit(r);
+  vec3 c = textureCube(uAyna, d, uRough*7. - .4).rgb; c /= 1. + .1*max(c.r, max(c.g, c.b));
+  c *= mix(.62, 1.22, smoothstep(.04, .7, dot(c, vec3(.3, .59, .11))));
+  // chrome in a bright room needs something dark to reflect: black flags, as in a photo studio
+  float az = atan(d.x, d.z) + uDonus*uZaman, h = d.y + .1*sin(az*2.) + .04*sin(az*5.);
+  float e = .03 + s*.8, bay = smoothstep(-e, e, abs(h + .12) - .17)*smoothstep(-e, e, abs(fract(az*.4775 + .2) - .5) - .13);
+  bay *= mix(.45, 1., smoothstep(-.9, -.1, h)); // the floor of the room is darker than its walls
+  return c*mix(1., .02 + .9*bay, uAydin);
 }
 // height of the surface texture in x, second color in y, frequency in z
 vec3 gDoku(vec3 p){
@@ -182,6 +206,16 @@ vec3 gDoku(vec3 p){
   if (uDoku == 4) { float a = gFbm(p*9. + 2.2*gFbm(p*7.)); return vec3(0., pow(max(0., 1. - abs(2.*a - 1.)), 7.)*.9 + .25*smoothstep(.55,.8,a), 9.); }
   if (uDoku == 5) { float a = sin(90.*gFbm(p*5. + gNoise(p*11.)*.3)); return vec3(a*.0002, smoothstep(-.35,.35,a), 60.); }
   if (uDoku == 6) return vec3(sin(p.y*130. + 5.*gNoise(p*12.) + uZaman*uAkis.z*4.)*.0022, 0., 60.);
+  if (uDoku == 11) { // crumpled foil: every patch is a small flat plane leaning its own way
+    vec3 q = p*vec3(19.,13.,19.), i = floor(q - .5), k = vec3(0.); float r = 9.;
+    for (int n=0;n<8;n++) { vec3 c = i + vec3(float(n&1), float((n>>1)&1), float(n>>2)), h = vec3(gHash(c+1.3), gHash(c+7.7), gHash(c+13.1));
+      vec3 f = q - c - h; float l = dot(f, f); if (l < r) { r = l; k = vec3(dot(f, h.zxy - .5), 0., 0.); } }
+    return vec3(k.x*.046, 0., 20.);
+  }
+  if (uDoku == 12) { // mercury: slow heavy swells
+    float t = uZaman*uAkis.z*3.; vec3 q = p*22.; q += 1.1*sin(q.yzx*.55 + t*.7);
+    return vec3((sin(q.x + t) + sin(q.y*1.1 - t*1.3) + sin(q.z + t*.8) + .5*sin((q.x + q.y - q.z)*1.6 + t*1.7))*.0052, 0., 14.);
+  }
   if (uDoku == 8) { // water: a sheet running down the bones, fine ripples, beads sliding on top, light net inside
     float t = uZaman*uAkis.z*2.2;
     vec3 q = vec3(p.x*13., p.y*5. + t, p.z*13.); q.xz += .9*gNoise(q*.8 + 4.);
@@ -216,6 +250,17 @@ const YUZEY_GLSL = `
       yn /= sqrt(bn);
       normal = normalize(mix(normal, yn, smoothstep(-.1, .25, dot(yn, normalize(vViewPosition)))));
     }
+  } else if (uDoku == 10) {
+    // mirror tiles: inside a tile the curve of the bone is taken out, so each one is a flat little mirror
+    float sik = 44.*uDokuB; vec3 q = vObj*sik, c = floor(q) + .5, f = q - c, dx = dFdx(q), dy = dFdy(q);
+    float a = dot(dx, dx), b = dot(dx, dy), e = dot(dy, dy), det = a*e - b*b, u = dot(f, dx), v = dot(f, dy);
+    vec2 k = det > 1e-9 ? clamp(vec2(e*u - b*v, a*v - b*u)/det, -60., 60.) : vec2(0.);
+    vec3 duz = normal - k.x*dFdx(normal) - k.y*dFdy(normal);
+    duz += (vec3(gHash(c+1.3), gHash(c+7.7), gHash(c+13.1)) - .5)*uDokuG*.95;
+    float ince = 1. - smoothstep(.25, .8, length(fwidth(q)));
+    if (dot(duz, duz) > 1e-6) normal = normalize(mix(normal, normalize(duz), ince));
+    vec3 an = abs(f); float kn = max(an.x, max(an.y, an.z)), y2 = an.x + an.y + an.z - kn - min(an.x, min(an.y, an.z));
+    dMask = smoothstep(.40, .47, y2)*ince; // joints between the tiles
   } else if (uDoku > 0) {
     vec3 dk = gDoku(vObj); dMask = dk.y;
     float ince = 1. - smoothstep(.35, 1.1, length(fwidth(vObj))*dk.z*uDokuB); // too fine to draw: fade, no flicker
@@ -232,7 +277,9 @@ const YUZEY_GLSL = `
 const BOYA_GLSL = `
   {
     vec3 vd = normalize(vViewPosition), nn = normalize(normal);
-    float nv = clamp(dot(nn, vd), 0., 1.), kr = 1. - nv, ac = 1. - vKapali, koyu = 1. - uAydin, s = mix(.012, .95, uRough);
+    float nv = clamp(dot(nn, vd), 0., 1.), kr = 1. - nv, ac = 1. - vKapali, koyu = 1. - uAydin;
+    // where a pixel covers a strong curve the reflection is averaged: thin bones do not sparkle
+    float egri = min(length(fwidth(nn)), 1.2), s = max(mix(.012, .95, uRough), egri*.45);
     vec3 renk = mix(uRenk, uRenk2, clamp(uGecis*pow(kr, 1.4)*1.5, 0., 1.));
     bool catlak = uDoku == 3;
     if (!catlak && uDoku < 8) renk = mix(renk, uRenk2, dMask*uDokuG);
@@ -245,7 +292,13 @@ const BOYA_GLSL = `
     if (metal > 0.) {
       vec3 f = mix(renk, vec3(1.), .85*pow(kr, 5.));
       vec3 m = mix(outgoingLight - totalEmissiveRadiance, yan*f, uStudyo)*mix(.16, 1.12, ac*ac);
-      m *= mix(1., mix(.05, 1., smoothstep(.1, .8, nv)), uAydin); // dark outline on bright backgrounds
+      if (uAynaG > 0.) { // a true mirror shows the place it stands in; only the lamps are added
+        vec3 lamba = max(yan - .32, 0.)*uStudyo*mix(1.25, .8, uAydin)*mix(f, vec3(.9), .5*(1. - max(renk.r, max(renk.g, renk.b))));
+        vec3 ay = (gAyna(reflect(-vd, nn), egri*.45)*f + lamba)*mix(.22, 1.06, ac);
+        if (uDoku == 10) ay *= 1. - .85*dMask;
+        m = mix(m, ay, uAynaG);
+      }
+      m *= mix(1., mix(mix(.05, .3, uAynaG), 1., smoothstep(.1, .8 - .35*uAynaG, nv)), uAydin); // dark outline on bright backgrounds
       sonuc += metal*(m + renk*uKenar*.7*pow(kr, 3.)*ac*koyu);
     }
     if (uDoku == 9 && metal < 1. && uGlass > 0.) {
@@ -271,7 +324,9 @@ const BOYA_GLSL = `
       vec3 b = nn*(.35 + uThick*.22); float d = uDisp*.018;
       vec3 iR = refract(-vd, nn, 1./max(1.01, uIor - d*1.5)), iG = refract(-vd, nn, 1./max(1.01, uIor)), iB = refract(-vd, nn, 1./(uIor + d*1.5));
       vec3 ic = gStudyo(gYon(normalize(iG - b)), s + .05);
+      #ifndef FLIP_SIDED // the far wall of the glass is only seen through the near one: one color of light is enough there
       if (uDisp > .05) ic = vec3(gStudyo(gYon(normalize(iR - b*(1.-d*2.))), s + .05).r, ic.g, gStudyo(gYon(normalize(iB - b*(1.+d*2.))), s + .05).b);
+      #endif
       vec3 boya = mix(vec3(1.), renk, clamp(.12 + uYogun*.95, 0., 1.));
       float F = mix(.05, 1., pow(kr, 2.6));
       vec3 yz = mix(totalSpecular, yan, uStudyo);
@@ -322,10 +377,11 @@ function makeMaterial(p, hayaletMi) {
   for (const k of ['uRenk', 'uRenk2']) g[k] = { value: new THREE.Color() };
   for (const k of (
     'uGlass uYanar uYogun uIor uThick uDisp uRough uGecis uFilm uParE uRig uStudyo ' +
-    'uIsikD uKontrast uKenar uDoku uDokuG uDokuB'
+    'uIsikD uKontrast uKenar uDoku uDokuG uDokuB uDonus uAynaG'
   ).split(' '))
     g[k] = { value: 0 };
   g.uHayalet = { value: hayaletMi ? 1 : 0 };
+  g.uAyna = { value: aynaOrtak.texture };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, glassShared, g);
     sh.vertexShader =
@@ -344,6 +400,19 @@ function makeMaterial(p, hayaletMi) {
         if (uDoku == 9) transformed += normal*(suYuzey(position*uDokuB, uZaman*uAkis.z*2., 0.).w*1.4 - .003)*uDokuG*mix(1.6, 1., uHayalet);`,
       );
     sh.fragmentShader = sh.fragmentShader
+      // lamps that are switched off cost nothing
+      .replace(
+        '#include <lights_fragment_begin>',
+        THREE.ShaderChunk.lights_fragment_begin.replace(/RE_Direct\( directLight/g, 'if ( directLight.visible ) RE_Direct( directLight'),
+      )
+      // what is behind the glass is drawn at full size now, so one sample is as sharp as the sixteen of three.js and far faster
+      .replace(
+        '#include <transmission_pars_fragment>',
+        THREE.ShaderChunk.transmission_pars_fragment.replace(
+          'return textureBicubic( transmissionSamplerMap, fragCoord.xy, lod );',
+          'return textureLod( transmissionSamplerMap, fragCoord.xy, lod );',
+        ),
+      )
       .replace('void main() {', SU_GLSL + ISIK_GLSL + '\nvoid main() {')
       .replace('#include <normal_fragment_maps>', YUZEY_GLSL)
       .replace('#include <opaque_fragment>', BOYA_GLSL);

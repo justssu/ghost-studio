@@ -342,6 +342,7 @@
     <script src="data/skeleton.js"></script>
     <script src="data/shading.js"></script>
     <script src="data/motions.js"></script>
+    <script src="data/detail.js"></script>
 
     <!-- engine -->
     <script src="js/engine/engine.js"></script>
@@ -365,9 +366,6 @@
       import { Reflector } from 'three/addons/objects/Reflector.js';
       import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
       import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-      import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-      import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-      import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
       import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
       import { ParametricGeometry } from 'three/addons/geometries/ParametricGeometry.js';
       import { ParametricGeometries } from 'three/addons/geometries/ParametricGeometries.js';
@@ -386,9 +384,6 @@
         Reflector,
         EffectComposer,
         RenderPass,
-        UnrealBloomPass,
-        ShaderPass,
-        OutputPass,
         mergeVertices,
         mergeGeometries,
         ParametricGeometry,
@@ -405,6 +400,7 @@
         'scene',
         'camera',
         'sky',
+        'glow',
         'floor',
         'looks',
         'materials',
@@ -416,6 +412,7 @@
         'background',
         'layout',
         'tools',
+        'color',
         'physics',
         'pointer',
         'drawing',
@@ -435,6 +432,7 @@
         'drops',
         'panel',
         'layers',
+        'mirror',
         'export',
         'storage',
         'hooks',

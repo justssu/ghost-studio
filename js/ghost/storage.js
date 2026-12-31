@@ -216,6 +216,7 @@ const dbIs = async (m, f) => {
     d.close();
   }
 };
+let medyaYazili = null;
 let kayitta = false,
   kayitHata = false;
 async function sakla() {
@@ -223,7 +224,14 @@ async function sakla() {
   kayitta = true;
   kirli = false;
   try {
-    const d = durum();
+    const d = durum(),
+      b = d.arka.medya?.blob;
+    if (b) {
+      // a background video can be large: it is written once, not at every change
+      if (b !== medyaYazili) await dbIs('readwrite', s => s.put(b, 'medya'));
+      medyaYazili = b;
+      delete d.arka.medya.blob;
+    }
     await dbIs('readwrite', s => s.put(d, 'otomatik'));
   } catch (e) {
     console.warn('autosave', e);
